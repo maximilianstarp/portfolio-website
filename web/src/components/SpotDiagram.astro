@@ -1,0 +1,156 @@
+---
+// Architektur von SpotSystem als HTML-Flussdiagramm (responsiv, ohne Bild).
+import type { Lang } from '../i18n';
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const nodes = [
+  { name: 'Gamepad', tech: 'Bluetooth', role: de ? 'Operator schwenkt' : 'Operator pans' },
+  { name: 'node_controller', tech: 'Electron · JS', role: de ? 'Bedienung, Live-Bild' : 'Console, live video' },
+  { name: 'node_server', tech: 'Python · Flask · NumPy', role: de ? 'Vektorrechnung → DMX' : 'Vector maths → DMX', hl: true },
+  { name: 'GrandMA3 Node', tech: 'sACN → DMX512', role: de ? 'Protokollwandlung' : 'Protocol bridge' },
+  { name: 'Moving Head', tech: 'DMX', role: de ? 'Licht trifft Ziel' : 'Light hits target' },
+];
+const side = { name: 'node_camera', tech: 'Raspberry Pi · Rust', role: de ? 'LiDAR-Distanz, NDI-Video' : 'LiDAR distance, NDI video' };
+---
+
+<figure class="diagram" aria-label={de ? 'Systemarchitektur SpotSystem' : 'SpotSystem architecture'}>
+  <ol class="flow">
+    {
+      nodes.map((n) => (
+        <li class:list={['node', { hl: n.hl }]}>
+          <span class="name">{n.name}</span>
+          <span class="tech">{n.tech}</span>
+          <span class="role">{n.role}</span>
+        </li>
+      ))
+    }
+  </ol>
+  <div class="side">
+    <span class="link-label">{de ? 'REST: Distanz · NDI: Video' : 'REST: distance · NDI: video'}</span>
+    <div class="node">
+      <span class="name">{side.name}</span>
+      <span class="tech">{side.tech}</span>
+      <span class="role">{side.role}</span>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .diagram {
+    margin: 0;
+    font-family: var(--mono);
+  }
+  .flow {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 28px;
+  }
+  .node {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: var(--paper);
+    min-height: 104px;
+  }
+  .flow .node + .node::before {
+    content: '';
+    position: absolute;
+    left: -29px;
+    top: 50%;
+    width: 28px;
+    border-top: 1px solid var(--muted);
+  }
+  .flow .node + .node::after {
+    content: '';
+    position: absolute;
+    left: -7px;
+    top: calc(50% - 4px);
+    border: 4px solid transparent;
+    border-left: 6px solid var(--muted);
+  }
+  .hl {
+    border-color: var(--orange);
+    box-shadow: inset 3px 0 0 var(--orange);
+  }
+  .name {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .tech {
+    font-size: 0.68rem;
+    color: var(--orange-text);
+  }
+  .role {
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: auto;
+  }
+  .side {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 28px;
+    margin-top: 28px;
+    position: relative;
+  }
+  .side .node {
+    grid-column: 3;
+  }
+  .side::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -28px;
+    height: 28px;
+    border-left: 1px dashed var(--muted);
+  }
+  .link-label {
+    grid-column: 4 / span 2;
+    align-self: start;
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-top: -22px;
+  }
+  @media (max-width: 860px) {
+    .flow,
+    .side {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    .flow .node + .node::before {
+      left: 50%;
+      top: -19px;
+      width: 0;
+      height: 18px;
+      border-top: 0;
+      border-left: 1px solid var(--muted);
+    }
+    .flow .node + .node::after {
+      display: none;
+    }
+    .side .node {
+      grid-column: 1;
+    }
+    .link-label {
+      grid-column: 1;
+      margin-top: 0;
+    }
+    .side::before {
+      display: none;
+    }
+    .node {
+      min-height: 0;
+    }
+  }
+</style>

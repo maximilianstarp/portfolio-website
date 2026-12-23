@@ -1,23 +1,25 @@
 ---
 import type { Entry } from '../data/site';
+import { t, type Lang } from '../i18n';
 interface Props {
   entries: Entry[];
+  lang: Lang;
 }
-const { entries } = Astro.props;
+const { entries, lang } = Astro.props;
 ---
 
 <ol class="timeline">
   {
     entries.map((e) => (
-      <li>
-        <span class="meta period">{e.period}</span>
+      <li class="reveal">
+        <span class="meta period">{t(e.period, lang)}</span>
         <div>
-          <h3>{e.title}</h3>
-          {e.org && <p class="org muted">{e.org}</p>}
+          <h3>{t(e.title, lang)}</h3>
+          {e.org && <p class="org">{t(e.org, lang)}</p>}
           {e.points && (
             <ul>
               {e.points.map((p) => (
-                <li>{p}</li>
+                <li>{t(p, lang)}</li>
               ))}
             </ul>
           )}
@@ -32,12 +34,13 @@ const { entries } = Astro.props;
     list-style: none;
     margin: 0;
     padding: 0;
+    position: relative;
   }
   .timeline > li {
     display: grid;
-    grid-template-columns: 180px 1fr;
-    gap: 24px;
-    padding: 20px 0;
+    grid-template-columns: 170px 1fr;
+    gap: 32px;
+    padding: 24px 0;
     border-top: 1px solid var(--line);
   }
   .timeline > li:first-child {
@@ -45,25 +48,27 @@ const { entries } = Astro.props;
     padding-top: 0;
   }
   .period {
-    padding-top: 4px;
+    padding-top: 5px;
   }
   h3 {
-    font-size: 1.15rem;
+    font-size: 1.22rem;
   }
   .org {
     margin: 4px 0 0;
-    font-size: 0.92rem;
+    font-size: 0.93rem;
+    color: var(--muted);
   }
   ul {
-    margin: 10px 0 0;
+    margin: 12px 0 0;
     padding-left: 18px;
-    font-size: 0.95rem;
+    font-size: 0.96rem;
+    max-width: var(--read);
   }
   ul li {
-    margin: 4px 0;
+    margin: 5px 0;
   }
   ul li::marker {
-    color: var(--muted);
+    color: var(--orange);
   }
   @media (max-width: 640px) {
     .timeline > li {

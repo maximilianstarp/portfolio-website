@@ -1,0 +1,207 @@
+---
+// Energiearmut in Deutschland 1995–2024: Modellwerte aus dem EnergyPoverty-Notebook.
+// Reines SVG, keine Bibliothek, kein JavaScript. Hover-Werte über <title>.
+import { energyPoverty } from '../data/site';
+import type { Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+
+const W = 880;
+const H = 380;
+const m = { top: 28, right: 92, bottom: 40, left: 44 };
+const x0 = 1995;
+const x1 = 2024;
+const yMax = 12;
+const x = (yr: number) => m.left + ((yr - x0) / (x1 - x0)) * (W - m.left - m.right);
+const y = (v: number) => m.top + (1 - v / yMax) * (H - m.top - m.bottom);
+const fmt = (v: number) => (lang === 'de' ? v.toFixed(1).replace('.', ',') : v.toFixed(1)) + ' %';
+
+// Datenlücke 2002–2004: Linie in zwei Segmente teilen
+const segments: (typeof energyPoverty)[] = [];
+for (const row of energyPoverty) {
+  const last = segments.at(-1);
+  if (!last || row[0] - last.at(-1)![0] > 1) segments.push([row]);
+  else last.push(row);
+}
+
+const line = (seg: typeof energyPoverty, i: 1 | 2) =>
+  seg.map((r, k) => `${k ? 'L' : 'M'}${x(r[0]).toFixed(1)},${y(r[i]).toFixed(1)}`).join(' ');
+const area = (seg: typeof energyPoverty) =>
+  line(seg, 1) +
+  ' ' +
+  [...seg]
+    .reverse()
+    .map((r) => `L${x(r[0]).toFixed(1)},${y(r[2]).toFixed(1)}`)
+    .join(' ') +
+  ' Z';
+
+const peak = energyPoverty.find((r) => r[0] === 2023)!;
+const last = energyPoverty.at(-1)!;
+const yTicks = [0, 2, 4, 6, 8, 10, 12];
+const xTicks = [1995, 2000, 2005, 2010, 2015, 2020];
+
+const L = {
+  title:
+    lang === 'de'
+      ? 'Anteil energiearmer Haushalte in Deutschland, 1995–2024'
+      : 'Share of energy-poor households in Germany, 1995–2024',
+  desc:
+    lang === 'de'
+      ? 'Mit Steuern und Umlagen steigt der Anteil bis auf 11,4 % im Jahr 2023; zu reinen Marktpreisen wären es 3,6 % gewesen.'
+      : 'Including taxes and levies the share peaks at 11.4% in 2023; at market prices it would have been 3.6%.',
+  withTax: lang === 'de' ? 'mit Steuern & Umlagen' : 'incl. taxes & levies',
+  market: lang === 'de' ? 'nur Marktpreis' : 'market price only',
+  gap: lang === 'de' ? 'keine Daten' : 'no data',
+  wedge: lang === 'de' ? 'staatlicher Anteil' : 'state-induced share',
+  source:
+    lang === 'de'
+      ? 'Modell: Lognormal-Einkommensverteilung je Jahr, Modellhaushalt 3 Personen / 70 m². Daten: Eurostat.'
+      : 'Model: log-normal income distribution per year, model household of 3 people / 70 m². Data: Eurostat.',
+};
+---
+
+<figure class="chart">
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="ep-title ep-desc">
+    <title id="ep-title">{L.title}</title>
+    <desc id="ep-desc">{L.desc}</desc>
+
+    {
+      yTicks.map((v) => (
+        <g class="grid">
+          <line x1={m.left} x2={W - m.right} y1={y(v)} y2={y(v)} />
+          <text x={m.left - 10} y={y(v) + 4} text-anchor="end">{v}%</text>
+        </g>
+      ))
+    }
+    {
+      xTicks.map((yr) => (
+        <text class="tick" x={x(yr)} y={H - m.bottom + 22} text-anchor="middle">{yr}</text>
+      ))
+    }
+    <text class="tick" x={x(2024)} y={H - m.bottom + 22} text-anchor="middle">2024</text>
+
+    <!-- Datenlücke -->
+    <rect class="nodata" x={x(2001)} y={m.top} width={x(2005) - x(2001)} height={H - m.top - m.bottom} />
+    <text class="tick" x={(x(2001) + x(2005)) / 2} y={m.top + 14} text-anchor="middle">{L.gap}</text>
+
+    {segments.map((s) => <path class="wedge" d={area(s)} />)}
+    {segments.map((s) => <path class="market" d={line(s, 2)} />)}
+    {segments.map((s) => <path class="tax" d={line(s, 1)} />)}
+
+    {
+      energyPoverty.map((r) => (
+        <g class="pt">
+          <circle cx={x(r[0])} cy={y(r[1])} r="9" class="hit" />
+          <circle cx={x(r[0])} cy={y(r[1])} r="2.6" class="dot" />
+          <title>{`${r[0]}: ${fmt(r[1])} (${L.market}: ${fmt(r[2])})`}</title>
+        </g>
+      ))
+    }
+
+    <!-- Annotation Spitze 2023 -->
+    <g class="annot">
+      <circle cx={x(peak[0])} cy={y(peak[1])} r="5" />
+      <line x1={x(peak[0])} x2={x(peak[0])} y1={y(peak[1])} y2={y(peak[2])} />
+      <circle cx={x(peak[0])} cy={y(peak[2])} r="4" class="m" />
+    </g>
+    <text class="label tax-l" x={x(last[0]) + 10} y={y(last[1]) + 4}>{fmt(last[1])}</text>
+    <text class="label sub" x={x(last[0]) + 10} y={y(last[1]) + 20}>{L.withTax}</text>
+    <text class="label mk-l" x={x(last[0]) + 10} y={y(last[2]) + 4}>{fmt(last[2])}</text>
+    <text class="label sub" x={x(last[0]) + 10} y={y(last[2]) + 20}>{L.market}</text>
+    <text class="label peak" x={x(peak[0]) - 10} y={y(peak[1]) - 2} text-anchor="end">2023: {fmt(peak[1])}</text>
+    <text class="label wedge-l" x={x(2014)} y={y(4.6)} text-anchor="middle">{L.wedge}</text>
+  </svg>
+  <figcaption class="meta">{L.source}</figcaption>
+</figure>
+
+<style>
+  .chart {
+    margin: 0;
+    color: inherit;
+  }
+  svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    font-family: var(--mono);
+  }
+  .grid line {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .grid text,
+  .tick {
+    fill: var(--muted);
+    font-size: 11px;
+  }
+  .nodata {
+    fill: color-mix(in srgb, var(--muted) 8%, transparent);
+  }
+  .wedge {
+    fill: var(--orange);
+    opacity: 0.16;
+  }
+  .tax {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 2.6;
+    stroke-linejoin: round;
+  }
+  .market {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-dasharray: 5 4;
+    opacity: 0.75;
+  }
+  .dot {
+    fill: var(--orange);
+  }
+  .hit {
+    fill: transparent;
+  }
+  .pt:hover .dot {
+    r: 5;
+  }
+  .annot circle {
+    fill: none;
+    stroke: var(--orange);
+    stroke-width: 2;
+  }
+  .annot circle.m {
+    stroke: currentColor;
+  }
+  .annot line {
+    stroke: currentColor;
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+    opacity: 0.6;
+  }
+  .label {
+    font-size: 13px;
+    font-weight: 600;
+    fill: currentColor;
+  }
+  .label.sub {
+    font-size: 10px;
+    font-weight: 400;
+    fill: var(--muted);
+  }
+  .tax-l,
+  .peak {
+    fill: var(--orange-text);
+  }
+  .wedge-l {
+    font-size: 11px;
+    font-weight: 400;
+    fill: var(--orange-text);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  figcaption {
+    margin-top: 14px;
+  }
+</style>

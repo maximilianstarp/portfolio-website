@@ -1,0 +1,324 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import EnergyChart from '../components/EnergyChart.astro';
+import SpotDiagram from '../components/SpotDiagram.astro';
+import { projects, type Project } from '../data/site';
+import { t, href, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  project: Project;
+}
+const { lang, project: p } = Astro.props;
+const idx = projects.findIndex((x) => x.slug === p.slug);
+const next = projects[(idx + 1) % projects.length];
+
+const blocks = [
+  { n: '01', title: ui.blocks.problem, items: [p.problem], prose: true },
+  { n: '02', title: ui.blocks.method, items: p.method },
+  { n: '03', title: ui.blocks.tradeoffs, items: p.tradeoffs },
+  { n: '04', title: ui.blocks.result, items: p.result },
+];
+---
+
+<Base lang={lang} title={t(p.title, lang)} description={t(p.oneLiner, lang)}>
+  <article>
+    <header class="head">
+      <div class="wrap">
+        <p class="kicker">
+          <a href={href('/projects', lang)}>{t(ui.nav.projects, lang)}</a>
+          <span class="sep">/</span>{p.year}
+        </p>
+        <h1>{t(p.title, lang)}</h1>
+        <hr class="rule" />
+        <div class="sub">
+          <p class="lead">{t(p.oneLiner, lang)}</p>
+          <dl class="facts">
+            <div><dt class="meta">{t(ui.status_, lang)}</dt><dd><span class={`status ${p.status}`}>{t(ui.status[p.status], lang)}</span></dd></div>
+            <div><dt class="meta">{t(ui.role, lang)}</dt><dd>{t(p.role, lang)}</dd></div>
+            <div>
+              <dt class="meta">{t(ui.stack, lang)}</dt>
+              <dd><ul class="tags">{p.stack.map((s) => <li>{s}</li>)}</ul></dd>
+            </div>
+            <div>
+              <dt class="meta">{t(ui.links, lang)}</dt>
+              <dd>
+                <ul class="links">
+                  {p.links.map((l) => <li><a class="arrow-link" href={l.href}>{t(l.label, lang)}</a></li>)}
+                </ul>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </header>
+
+    {
+      p.keyFigures && (
+        <div class="wrap">
+          <dl class="kf">
+            {p.keyFigures.map((k) => (
+              <div>
+                <dt>{t(k.value, lang)}</dt>
+                <dd>{t(k.label, lang)}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )
+    }
+
+    {
+      p.figure === 'energy-chart' && (
+        <section class="dark visual">
+          <div class="wrap">
+            <EnergyChart lang={lang} />
+          </div>
+        </section>
+      )
+    }
+
+    {
+      p.cover && p.figure !== 'energy-chart' && (
+        <div class="wrap cover">
+          <Image src={p.cover.src} alt={t(p.cover.alt, lang)} widths={[640, 1100, 1600]} sizes="(max-width: 1200px) 100vw, 1100px" loading="eager" />
+        </div>
+      )
+    }
+
+    <div class="wrap">
+      {
+        blocks.map((b) => (
+          <section class="block reveal">
+            <h2>
+              <span class="num">{b.n} /</span>
+              {t(b.title, lang)}
+            </h2>
+            <div class="content">
+              {b.prose ? (
+                <p>{t(b.items[0], lang)}</p>
+              ) : (
+                <ol>
+                  {b.items.map((it) => (
+                    <li>{t(it, lang)}</li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </section>
+        ))
+      }
+    </div>
+
+    {
+      p.figure === 'spot-diagram' && (
+        <section class="diagram-wrap">
+          <div class="wrap">
+            <p class="kicker">{lang === 'de' ? 'Systemarchitektur' : 'System architecture'}</p>
+            <SpotDiagram lang={lang} />
+          </div>
+        </section>
+      )
+    }
+
+    {
+      p.gallery && (
+        <div class="wrap gallery">
+          {p.gallery.map((g) => (
+            <figure>
+              <Image src={g.src} alt={t(g.alt, lang)} widths={[480, 800]} sizes="(max-width: 860px) 100vw, 540px" />
+              <figcaption class="meta">{t(g.alt, lang)}</figcaption>
+            </figure>
+          ))}
+        </div>
+      )
+    }
+
+    <div class="wrap">
+      <nav class="next" aria-label={t(ui.next, lang)}>
+        <span class="meta">{t(ui.next, lang)}</span>
+        <a href={href(`/projects/${next.slug}`, lang)}>{t(next.title, lang)} <span aria-hidden="true">→</span></a>
+      </nav>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .head {
+    padding: 80px 0 48px;
+  }
+  .kicker a {
+    text-decoration: none;
+  }
+  .sep {
+    color: var(--orange);
+    padding: 0 0.6em;
+  }
+  h1 {
+    margin: 16px 0 30px;
+    font-size: clamp(2.6rem, 6vw, 4.4rem);
+  }
+  .sub {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 64px;
+    margin-top: 30px;
+  }
+  .lead {
+    font-family: var(--serif);
+    font-size: 1.4rem;
+    line-height: 1.45;
+  }
+  .facts {
+    margin: 0;
+    display: grid;
+    gap: 18px;
+  }
+  .facts dd {
+    margin: 6px 0 0;
+    font-size: 0.93rem;
+  }
+  .links {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .kf {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 0 0 64px;
+    border-top: 1px solid var(--text);
+  }
+  .kf div {
+    padding: 22px 24px 0 0;
+  }
+  .kf div + div {
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+  }
+  .kf dt {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 4vw, 3rem);
+    line-height: 1;
+    color: var(--orange-text);
+  }
+  .kf dd {
+    margin: 8px 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .visual {
+    padding: 72px 0;
+  }
+  .cover {
+    margin-bottom: 24px;
+  }
+  .cover :global(img) {
+    width: 100%;
+    max-height: 640px;
+    object-fit: cover;
+    object-position: left top;
+    border: 1px solid var(--line);
+  }
+  .block {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 40px;
+    padding: 56px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .block h2 {
+    font-size: 1.6rem;
+  }
+  .block h2 .num {
+    display: block;
+    margin-bottom: 10px;
+  }
+  .content {
+    max-width: var(--read);
+    font-size: 1.04rem;
+  }
+  .content ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: i;
+  }
+  .content li {
+    counter-increment: i;
+    position: relative;
+    padding: 0 0 18px 40px;
+  }
+  .content li::before {
+    content: counter(i, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    top: 3px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--orange-text);
+  }
+  .diagram-wrap {
+    padding: 64px 0;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .diagram-wrap .kicker {
+    margin-bottom: 24px;
+  }
+  .gallery {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding-top: 56px;
+  }
+  .gallery figure {
+    margin: 0;
+  }
+  .gallery :global(img) {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border: 1px solid var(--line);
+  }
+  .gallery figcaption {
+    margin-top: 10px;
+  }
+  .next {
+    margin-top: 72px;
+    border-top: 1px solid var(--text);
+    padding-top: 28px;
+    padding-bottom: 80px;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .next a {
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    text-decoration: none;
+  }
+  .next a span {
+    color: var(--orange);
+  }
+  @media (max-width: 860px) {
+    .sub,
+    .block,
+    .gallery {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    .kf {
+      grid-template-columns: 1fr;
+    }
+    .kf div + div {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+</style>

@@ -1,0 +1,139 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Timeline from '../components/Timeline.astro';
+import { policy, policyTopics, projects } from '../data/site';
+import { t, href, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const related = projects.filter((p) => p.strands.includes('policy'));
+---
+
+<Base lang={lang} title={t(ui.nav.policy, lang)} description={de ? 'Politische Arbeit: Bundestag, Landtag, Junge Union Bonn, Talentschmiede.NRW.' : 'Political work: Bundestag, state parliament, Junge Union Bonn, Talentschmiede.NRW.'}>
+  <PageHead kicker={de ? 'Politik & Public Affairs' : 'Policy & public affairs'} title={de ? 'Politik mit Zahlen' : 'Policy with numbers'}>
+    <p>
+      {
+        de
+          ? 'Mich interessiert, wie wissenschaftliches und technisches Wissen in politische Entscheidungen kommt, und wie Daten öffentliche Debatten genauer machen. Im Bundestag habe ich Briefings geschrieben und Werkzeuge zur Medienauswertung gebaut; in der Jungen Union arbeite ich an Anträgen.'
+          : 'I am interested in how scientific and technical knowledge reaches political decisions, and how data can make public debate more precise. In the Bundestag I wrote briefings and built tools for media analysis; in the Junge Union I work on motions.'
+      }
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    <section class="part">
+      <h2><span class="num">01 /</span>{de ? 'Stationen' : 'Positions'}</h2>
+      <Timeline entries={policy} lang={lang} />
+    </section>
+
+    <section class="part">
+      <h2><span class="num">02 /</span>{de ? 'Themen' : 'Topics'}</h2>
+      <div class="topics">
+        {
+          policyTopics.map((tp) => (
+            <div class="topic reveal">
+              <h3>{t(tp.title, lang)}</h3>
+              <p class="muted">{t(tp.text, lang)}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="part">
+      <h2><span class="num">03 /</span>{de ? 'Arbeitsproben' : 'Work samples'}</h2>
+      <ul class="samples">
+        {
+          related.map((p) => (
+            <li>
+              <a href={href(`/projects/${p.slug}`, lang)}>
+                <span class="s-title">{t(p.title, lang)}</span>
+                <span class="muted">{t(p.oneLiner, lang)}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .part {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 40px;
+    padding: 64px 0;
+    border-top: 1px solid var(--line);
+  }
+  .part h2 {
+    font-size: 1.7rem;
+  }
+  .part h2 .num {
+    display: block;
+    margin-bottom: 10px;
+  }
+  .topics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 1px solid var(--text);
+  }
+  .topic {
+    padding: 22px 24px 22px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .topic:nth-child(even) {
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+  }
+  .topic h3 {
+    font-size: 1.25rem;
+    margin-bottom: 8px;
+  }
+  .topic p {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .samples {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .samples a {
+    display: grid;
+    gap: 4px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .s-title {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+  }
+  .s-title::after {
+    content: ' →';
+    color: var(--orange);
+  }
+  .samples a:hover .s-title {
+    color: var(--orange-text);
+  }
+  @media (max-width: 860px) {
+    .part,
+    .topics {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+    .topics {
+      gap: 0;
+    }
+    .topic:nth-child(even) {
+      padding-left: 0;
+      border-left: 0;
+    }
+  }
+</style>

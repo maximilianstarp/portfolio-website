@@ -9,6 +9,7 @@ const allowIndexing = process.env.ALLOW_INDEXING === 'true';
 export default defineConfig({
   site,
   trailingSlash: 'never',
+  devToolbar: { enabled: false },
   build: { format: 'file' },
   integrations: allowIndexing ? [sitemap()] : [],
 });

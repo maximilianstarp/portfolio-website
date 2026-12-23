@@ -1,0 +1,499 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import Portrait from '../components/Portrait.astro';
+import EnergyChart from '../components/EnergyChart.astro';
+import { site, hero, facts, projects, domains, now } from '../data/site';
+import { t, href, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+
+const energy = projects.find((p) => p.slug === 'energy-poverty')!;
+const showcase = projects.filter((p) => p.featured && p.slug !== 'energy-poverty');
+const others = projects.filter((p) => !p.featured);
+---
+
+<Base lang={lang}>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-text">
+        <p class="kicker">{t(hero.kicker, lang)}</p>
+        <h1>{site.name}</h1>
+        <hr class="rule" />
+        <p class="headline">{t(hero.headline, lang)}</p>
+        <p class="body">{t(hero.body, lang)}</p>
+        <div class="cta">
+          <a class="btn primary" href={href('/projects', lang)}>{de ? 'Projekte ansehen' : 'See projects'}</a>
+          <a class="btn" href={href('/cv', lang)}>{t(ui.nav.cv, lang)}</a>
+          <a class="arrow-link" href={site.linkedin} rel="me">LinkedIn</a>
+          <a class="arrow-link" href={site.github} rel="me">GitHub</a>
+        </div>
+      </div>
+      <div class="hero-portrait">
+        <Portrait />
+      </div>
+    </div>
+
+    <div class="wrap">
+      <dl class="facts">
+        {
+          facts.map((f) => (
+            <div>
+              <dt>{t(f.value, lang)}</dt>
+              <dd>{t(f.label, lang)}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <!-- Featured: Energiearmut -->
+  <section class="dark featured">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="kicker">{de ? 'Ausgewählte Arbeit · Daten & Politik' : 'Selected work · Data & policy'}</span>
+          <h2>{t(energy.title, lang)}</h2>
+        </div>
+        <a class="arrow-link" href={href(`/projects/${energy.slug}`, lang)}>{t(ui.readCase, lang)}</a>
+      </div>
+      <div class="feat-grid">
+        <div class="feat-text">
+          <p class="lead">{t(energy.oneLiner, lang)}</p>
+          <dl class="kf">
+            {
+              energy.keyFigures!.map((k) => (
+                <div>
+                  <dt>{t(k.value, lang)}</dt>
+                  <dd>{t(k.label, lang)}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+        <div class="feat-chart">
+          <EnergyChart lang={lang} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Weitere Projekte -->
+  <section class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="kicker">{de ? 'Projekte' : 'Projects'}</span>
+          <h2>{de ? 'Gebaut und im Einsatz' : 'Built and in use'}</h2>
+        </div>
+        <a class="arrow-link" href={href('/projects', lang)}>{t(ui.allProjects, lang)}</a>
+      </div>
+
+      {
+        showcase.map((p, i) => (
+          <article class:list={['show reveal', { flip: i % 2 === 1 }]}>
+            {p.cover && (
+              <a class="show-img" href={href(`/projects/${p.slug}`, lang)} tabindex="-1" aria-hidden="true">
+                <Image src={p.cover.src} alt="" widths={[480, 760, 1100]} sizes="(max-width: 860px) 100vw, 560px" />
+              </a>
+            )}
+            <div class="show-text">
+              <div class="show-meta">
+                <span class="num">{String(i + 2).padStart(2, '0')} /</span>
+                <span class={`status ${p.status}`}>{t(ui.status[p.status], lang)}</span>
+                <span class="meta">{p.year}</span>
+              </div>
+              <h3>
+                <a href={href(`/projects/${p.slug}`, lang)}>{t(p.title, lang)}</a>
+              </h3>
+              <p class="role meta">{t(p.role, lang)}</p>
+              <p>{t(p.oneLiner, lang)}</p>
+              {p.keyFigures && (
+                <dl class="mini-kf">
+                  {p.keyFigures.map((k) => (
+                    <div>
+                      <dt>{t(k.value, lang)}</dt>
+                      <dd>{t(k.label, lang)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <ul class="tags">
+                {p.stack.slice(0, 6).map((s) => (
+                  <li>{s}</li>
+                ))}
+              </ul>
+              <a class="arrow-link" href={href(`/projects/${p.slug}`, lang)}>{t(ui.readCase, lang)}</a>
+            </div>
+          </article>
+        ))
+      }
+
+      <ul class="others">
+        {
+          others.map((p) => (
+            <li>
+              <a href={href(`/projects/${p.slug}`, lang)}>
+                <span class="o-title">{t(p.title, lang)}</span>
+                <span class="o-text">{t(p.oneLiner, lang)}</span>
+                <span class="meta">{p.year}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <!-- Felder -->
+  <section class="section fields">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="kicker">{de ? 'Drei Felder' : 'Three fields'}</span>
+          <h2>{de ? 'Woran ich arbeite' : 'What I work on'}</h2>
+        </div>
+      </div>
+      <div class="grid-3">
+        {
+          domains.map((d) => (
+            <div class="domain reveal">
+              <span class="num">{d.n} /</span>
+              <h3>{t(d.title, lang)}</h3>
+              <p class="muted">{t(d.text, lang)}</p>
+              <ul>
+                {d.points.map((pt) => (
+                  <li>{t(pt, lang)}</li>
+                ))}
+              </ul>
+              <a class="arrow-link" href={href(d.href, lang)}>{t(ui.more, lang)}</a>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Aktuell -->
+  <section class="section now">
+    <div class="wrap now-grid">
+      <div>
+        <span class="kicker">{de ? 'Aktuell' : 'Now'}</span>
+        <h2>{de ? 'Gerade dran' : 'Currently'}</h2>
+        <p class="meta">{t(ui.updated, lang)} {site.updated}</p>
+      </div>
+      <ul>
+        {now.map((n) => <li>{t(n, lang)}</li>)}
+      </ul>
+    </div>
+  </section>
+</Base>
+
+<style>
+  /* Hero */
+  .hero {
+    position: relative;
+    padding: 80px 0 0;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 72px),
+      repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 72px);
+    mask-image: radial-gradient(ellipse 80% 70% at 75% 30%, #000 10%, transparent 75%);
+    opacity: 0.8;
+    pointer-events: none;
+  }
+  .hero-grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 72px;
+    align-items: center;
+  }
+  .hero h1 {
+    font-size: clamp(3rem, 7.5vw, 5.6rem);
+    margin: 18px 0 30px;
+    letter-spacing: -0.025em;
+  }
+  .headline {
+    margin-top: 30px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+    line-height: 1.35;
+    max-width: 620px;
+  }
+  .body {
+    color: var(--muted);
+    max-width: 600px;
+  }
+  .cta {
+    display: flex;
+    gap: 14px 20px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 32px;
+  }
+  .facts {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin: 88px 0 0;
+    border-top: 1px solid var(--text);
+  }
+  .facts div {
+    padding: 24px 24px 36px 0;
+  }
+  .facts div + div {
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+  }
+  .facts dt {
+    font-family: var(--serif);
+    font-size: clamp(2rem, 3.6vw, 2.8rem);
+    line-height: 1;
+    color: var(--text);
+  }
+  .facts dd {
+    margin: 10px 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  /* Featured */
+  .featured {
+    padding: 96px 0;
+  }
+  .featured h2 {
+    font-size: clamp(2rem, 4vw, 3rem);
+  }
+  .feat-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 56px;
+    align-items: start;
+  }
+  .lead {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    line-height: 1.5;
+  }
+  .kf {
+    margin: 32px 0 0;
+  }
+  .kf div {
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .kf dt {
+    font-family: var(--serif);
+    font-size: 2.2rem;
+    line-height: 1;
+    color: var(--orange-light);
+  }
+  .kf dd {
+    margin: 6px 0 0;
+    font-size: 0.88rem;
+    color: var(--muted);
+  }
+
+  /* Showcase */
+  .show {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 56px;
+    align-items: center;
+    padding: 40px 0 56px;
+  }
+  .show + .show {
+    border-top: 1px solid var(--line);
+    padding-top: 56px;
+  }
+  .show.flip .show-img {
+    order: 2;
+  }
+  .show-img {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    aspect-ratio: 4 / 3;
+    background: var(--paper);
+  }
+  .show-img :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left top;
+    transition: transform 0.5s ease;
+  }
+  .show-img:hover :global(img) {
+    transform: scale(1.03);
+  }
+  .show-meta {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .show h3 {
+    font-size: clamp(1.7rem, 3vw, 2.2rem);
+  }
+  .show h3 a {
+    text-decoration: none;
+  }
+  .role {
+    margin: 6px 0 16px;
+  }
+  .mini-kf {
+    display: flex;
+    gap: 28px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .mini-kf dt {
+    font-family: var(--serif);
+    font-size: 1.6rem;
+    line-height: 1;
+    color: var(--orange-text);
+  }
+  .mini-kf dd {
+    margin: 4px 0 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+    max-width: 160px;
+  }
+  .show .tags {
+    margin: 20px 0 24px;
+  }
+  .others {
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 0;
+    border-top: 1px solid var(--text);
+  }
+  .others a {
+    display: grid;
+    grid-template-columns: 200px 1fr auto;
+    gap: 24px;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+    align-items: baseline;
+  }
+  .o-title {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+  }
+  .o-text {
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+  .others a:hover .o-title {
+    color: var(--orange-text);
+  }
+
+  /* Felder */
+  .fields {
+    background: var(--paper);
+  }
+  .domain {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .domain h3 {
+    font-size: 1.6rem;
+  }
+  .domain p {
+    margin: 0;
+  }
+  .domain ul {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 16px;
+    font-size: 0.92rem;
+    flex: 1;
+  }
+  .domain li {
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+  }
+
+  /* Aktuell */
+  .now-grid {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 56px;
+  }
+  .now h2 {
+    margin: 12px 0 8px;
+  }
+  .now ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .now li {
+    padding: 14px 0 14px 26px;
+    border-top: 1px solid var(--line);
+    position: relative;
+    font-size: 1.05rem;
+  }
+  .now li:first-child {
+    border-top: 0;
+  }
+  .now li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 27px;
+    width: 12px;
+    height: 1px;
+    background: var(--orange);
+  }
+
+  @media (max-width: 960px) {
+    .hero-grid,
+    .feat-grid,
+    .show,
+    .now-grid {
+      grid-template-columns: 1fr;
+      gap: 36px;
+    }
+    .hero-portrait {
+      max-width: 260px;
+    }
+    .show.flip .show-img {
+      order: 0;
+    }
+    .facts {
+      grid-template-columns: 1fr 1fr;
+    }
+    .facts div,
+    .facts div + div {
+      padding: 20px 16px 24px 0;
+      border-left: 0;
+    }
+    .facts div:nth-child(even) {
+      padding-left: 16px;
+      border-left: 1px solid var(--line);
+    }
+    .facts div:nth-child(n + 3) {
+      border-top: 1px solid var(--line);
+    }
+    .others a {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+</style>

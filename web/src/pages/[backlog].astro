@@ -1,33 +1,20 @@
 ---
-// Backlog-Seiten (Ventures, Bücher): werden nur gebaut, wenn das Flag in data/site.ts true ist.
+// Backlog-Seiten (Gründung, Bücher): werden nur gebaut, wenn das Flag in data/site.ts true ist.
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import { flags } from '../data/site';
 
-const pages = {
-  ventures: {
-    kicker: 'Ventures',
-    title: 'Gründung',
-    intro: 'Produkt, Rolle, Status und Meilensteine. Erst live, wenn ein belastbarer Betriebsstand vorliegt.',
-  },
-  books: {
-    kicker: 'Writing',
-    title: 'Bücher & Texte',
-    intro: 'Einordnung, Auszüge und Kapitelstruktur der eigenen Bücher und Essays.',
-  },
-} as const;
-
 export function getStaticPaths() {
-  return (Object.keys(flags) as (keyof typeof flags)[])
-    .filter((k) => flags[k])
-    .map((k) => ({ params: { backlog: k } }));
+  return (Object.keys(flags) as (keyof typeof flags)[]).filter((k) => flags[k]).map((k) => ({ params: { backlog: k } }));
 }
 
+const pages = {
+  ventures: { kicker: 'Gründung', title: 'Gründung', intro: 'Produkt, Rolle, Status und Meilensteine.' },
+  books: { kicker: 'Schreiben', title: 'Bücher & Texte', intro: 'Einordnung, Auszüge und Kapitelstruktur.' },
+} as const;
 const page = pages[Astro.params.backlog as keyof typeof pages];
 ---
 
-<Base title={page.title}>
-  <PageHead kicker={page.kicker} title={page.title}>
-    <p>{page.intro}</p>
-  </PageHead>
+<Base lang="de" title={page.title}>
+  <PageHead kicker={page.kicker} title={page.title}><p>{page.intro}</p></PageHead>
 </Base>

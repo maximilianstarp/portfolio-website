@@ -1,29 +1,56 @@
 ---
 import '../styles/global.css';
-import { site, nav } from '../data/site';
+import { site, flags } from '../data/site';
+import { t, href, switchPath, ui, type Lang } from '../i18n';
 
 interface Props {
+  lang: Lang;
   title?: string;
   description?: string;
   noindex?: boolean;
+  /** Seite existiert nur auf Deutsch (Impressum, Datenschutz) */
+  deOnly?: boolean;
+  dark?: boolean;
 }
 
-const { title, description = site.description, noindex = false } = Astro.props;
-const fullTitle = title ? `${title} — ${site.name}` : site.title;
-const allowIndexing = import.meta.env.ALLOW_INDEXING === 'true' || process.env.ALLOW_INDEXING === 'true';
+const { lang, title, description = t(site.description, lang), noindex = false, deOnly = false } = Astro.props;
+const fullTitle = title ? `${title} — ${site.name}` : t(site.title, lang);
+const allowIndexing = process.env.ALLOW_INDEXING === 'true';
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
 const canonical = new URL(path, Astro.site).href;
-const isActive = (href: string) => path === href || path.startsWith(href + '/');
+const otherLang: Lang = lang === 'de' ? 'en' : 'de';
+const otherPath = deOnly ? href('/', otherLang) : switchPath(path, otherLang);
+
+const nav: { key: keyof typeof ui.nav; path: string }[] = [
+  { key: 'projects', path: '/projects' },
+  { key: 'academics', path: '/academics' },
+  { key: 'policy', path: '/policy' },
+  ...(flags.ventures ? [{ key: 'ventures' as const, path: '/ventures' }] : []),
+  ...(flags.books ? [{ key: 'books' as const, path: '/books' }] : []),
+  { key: 'cv', path: '/cv' },
+];
+const isActive = (p: string) => {
+  const h = href(p, lang);
+  return path === h || path.startsWith(h + '/');
+};
 ---
 
 <!doctype html>
-<html lang="de">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {
+      !deOnly && (
+        <>
+          <link rel="alternate" hreflang="de" href={new URL(switchPath(path, 'de'), Astro.site).href} />
+          <link rel="alternate" hreflang="en" href={new URL(switchPath(path, 'en'), Astro.site).href} />
+        </>
+      )
+    }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="theme-color" content="#f7f7f5" />
     {(!allowIndexing || noindex) && <meta name="robots" content="noindex, nofollow" />}
@@ -31,27 +58,32 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
-    <meta property="og:locale" content="de_DE" />
+    <meta property="og:locale" content={lang === 'de' ? 'de_DE' : 'en_GB'} />
   </head>
   <body>
-    <a href="#main" class="sr-only">Zum Inhalt springen</a>
+    <a href="#main" class="skip">{t(ui.skip, lang)}</a>
     <header class="site-header">
       <div class="wrap bar">
-        <a href="/" class="brand" aria-label="Startseite">
+        <a href={href('/', lang)} class="brand" aria-label={t(ui.home, lang)}>
           <span class="mark" aria-hidden="true"></span>{site.name}
         </a>
-        <nav aria-label="Hauptnavigation">
+        <nav aria-label="Navigation">
           <ul>
             {
               nav.map((item) => (
                 <li>
-                  <a href={item.href} aria-current={isActive(item.href) ? 'page' : undefined}>
-                    {item.label}
+                  <a href={href(item.path, lang)} aria-current={isActive(item.path) ? 'page' : undefined}>
+                    {t(ui.nav[item.key], lang)}
                   </a>
                 </li>
               ))
             }
           </ul>
+          <div class="lang" role="group" aria-label={t(ui.langLabel, lang)}>
+            <a href={lang === 'de' ? path : otherPath} hreflang="de" lang="de" aria-current={lang === 'de' ? 'true' : undefined}>DE</a>
+            <span aria-hidden="true">/</span>
+            <a href={lang === 'en' ? path : otherPath} hreflang="en" lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
+          </div>
         </nav>
       </div>
     </header>
@@ -62,17 +94,16 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
 
     <footer class="site-footer">
       <div class="wrap foot">
-        <div>
-          <span class="mono">{site.name}</span>
-          <span class="dot-sep">·</span>
-          <span class="meta">{site.location} · Stand {site.updated}</span>
+        <div class="sig">
+          <span class="brand small"><span class="mark" aria-hidden="true"></span>{site.name}</span>
+          <span class="meta">{site.location} · {t(ui.updated, lang)} {site.updated}</span>
         </div>
         <ul>
-          <li><a href={`mailto:${site.email}`}>E-Mail</a></li>
+          <li><a href={`mailto:${site.email}`}>{t(ui.email, lang)}</a></li>
           <li><a href={site.github} rel="me">GitHub</a></li>
           <li><a href={site.linkedin} rel="me">LinkedIn</a></li>
-          <li><a href="/impressum">Impressum</a></li>
-          <li><a href="/datenschutz">Datenschutz</a></li>
+          <li><a href="/impressum">{t(ui.imprint, lang)}</a></li>
+          <li><a href="/datenschutz">{t(ui.privacy, lang)}</a></li>
         </ul>
       </div>
     </footer>
@@ -80,12 +111,25 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
 </html>
 
 <style>
+  .skip {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    background: var(--text);
+    color: var(--bg);
+    padding: 8px 12px;
+    z-index: 100;
+  }
+  .skip:focus {
+    left: 8px;
+  }
   .site-header {
     border-bottom: 1px solid var(--line);
-    background: var(--bg);
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px);
     position: sticky;
     top: 0;
-    z-index: 10;
+    z-index: 20;
   }
   .bar {
     display: flex;
@@ -103,34 +147,60 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
     font-size: 1.2rem;
     text-decoration: none;
   }
+  .brand.small {
+    font-size: 1rem;
+  }
   .mark {
-    width: 8px;
-    height: 8px;
+    width: 9px;
+    height: 9px;
     background: var(--orange);
+  }
+  nav {
+    display: flex;
+    align-items: center;
+    gap: 32px;
   }
   nav ul {
     display: flex;
-    gap: 28px;
+    gap: 26px;
     list-style: none;
     margin: 0;
     padding: 0;
     flex-wrap: wrap;
   }
-  nav a {
+  nav ul a {
     font-size: 0.9rem;
     text-decoration: none;
-    padding: 20px 0;
+    padding: 21px 0;
     border-bottom: 2px solid transparent;
     color: var(--muted);
   }
-  nav a:hover {
+  nav ul a:hover {
     color: var(--text);
   }
-  nav a[aria-current='page'] {
+  nav ul a[aria-current='page'] {
     color: var(--text);
     border-bottom-color: var(--orange);
   }
-  @media (max-width: 820px) {
+  .lang {
+    display: flex;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--line-strong);
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    border-radius: 2px;
+  }
+  .lang a {
+    text-decoration: none;
+    color: var(--muted);
+  }
+  .lang a[aria-current='true'] {
+    color: var(--orange-text);
+    font-weight: 600;
+  }
+  @media (max-width: 900px) {
     .site-header {
       position: static;
     }
@@ -138,17 +208,29 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
       padding-top: 14px;
       padding-bottom: 14px;
     }
-    nav ul {
-      gap: 6px 18px;
+    nav {
+      width: 100%;
+      justify-content: space-between;
+      gap: 12px;
     }
-    nav a {
+    nav ul {
+      gap: 6px 16px;
+    }
+    nav ul a {
       padding: 6px 0;
     }
   }
   .site-footer {
-    border-top: 1px solid var(--line);
-    margin-top: 40px;
-    padding: 32px 0 48px;
+    background: var(--ink);
+    color: #c9cbd1;
+    padding: 40px 0 56px;
+  }
+  .site-footer a {
+    color: #e9eaee;
+    text-decoration-color: #3a3c44;
+  }
+  .site-footer a:hover {
+    color: var(--orange-light);
   }
   .foot {
     display: flex;
@@ -156,6 +238,15 @@ const isActive = (href: string) => path === href || path.startsWith(href + '/');
     align-items: center;
     gap: 16px;
     flex-wrap: wrap;
+  }
+  .sig {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .sig .meta {
+    color: #8d909a;
   }
   .foot ul {
     display: flex;

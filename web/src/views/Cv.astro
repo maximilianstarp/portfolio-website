@@ -1,0 +1,152 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Timeline from '../components/Timeline.astro';
+import { site, cvVariants, work } from '../data/site';
+import { t, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+---
+
+<Base lang={lang} title={t(ui.nav.cv, lang)} description={de ? 'Lebenslauf in drei Varianten und Kontakt.' : 'CV in three versions, and contact.'}>
+  <PageHead kicker={de ? 'Lebenslauf & Kontakt' : 'CV & contact'} title={de ? 'Lebenslauf' : 'Curriculum vitae'}>
+    <p>
+      {
+        de
+          ? 'Drei Fassungen aus demselben Datenbestand, jeweils für eine andere Leserschaft geordnet.'
+          : 'Three versions from the same set of facts, each ordered for a different reader.'
+      }
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    <section class="variants">
+      {
+        cvVariants.map((v, i) => (
+          <div class="variant reveal">
+            <span class="num">{String(i + 1).padStart(2, '0')} /</span>
+            <h2>{t(v.title, lang)}</h2>
+            <p class="muted">{t(v.focus, lang)}</p>
+            {v.file ? (
+              <a class="btn" href={v.file} download>
+                {de ? 'PDF herunterladen' : 'Download PDF'}
+              </a>
+            ) : (
+              <a class="btn" href={`mailto:${site.email}?subject=${encodeURIComponent((de ? 'CV-Anfrage: ' : 'CV request: ') + t(v.title, lang))}`}>
+                {de ? 'Per E-Mail anfragen' : 'Request by email'}
+              </a>
+            )}
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="part">
+      <h2><span class="num">01 /</span>{de ? 'Berufspraxis' : 'Experience'}</h2>
+      <Timeline entries={work} lang={lang} />
+    </section>
+  </div>
+
+  <section class="dark contact">
+    <div class="wrap contact-grid">
+      <div>
+        <span class="kicker">{de ? 'Kontakt' : 'Contact'}</span>
+        <h2>{de ? 'Schreiben Sie mir.' : 'Get in touch.'}</h2>
+        <p class="muted">
+          {
+            de
+              ? 'Für Praktika und Werkstudentenstellen mit Daten- oder Systembezug, Forschungsprojekte und inhaltliche Arbeit in Politik und Verbänden.'
+              : 'For internships and working-student roles in data and systems, research projects, and policy work with parties and associations.'
+          }
+        </p>
+        <a class="btn primary" href={`mailto:${site.email}`}>{site.email}</a>
+      </div>
+      <dl>
+        <div><dt class="meta">LinkedIn</dt><dd><a href={site.linkedin} rel="me">linkedin.com/in/max-starp</a></dd></div>
+        <div><dt class="meta">GitHub</dt><dd><a href={site.github} rel="me">github.com/maximilianstarp</a></dd></div>
+        <div><dt class="meta">{de ? 'Ort' : 'Location'}</dt><dd>{site.location}</dd></div>
+        <div><dt class="meta">{de ? 'Sprachen' : 'Languages'}</dt><dd>{de ? 'Deutsch, Englisch (C1)' : 'German, English (C1)'}</dd></div>
+      </dl>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .variants {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    padding: 8px 0 72px;
+  }
+  .variant {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 28px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-top: 2px solid var(--orange);
+  }
+  .variant h2 {
+    font-size: 1.5rem;
+  }
+  .variant p {
+    flex: 1;
+    font-size: 0.95rem;
+  }
+  .part {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 40px;
+    padding: 64px 0 96px;
+    border-top: 1px solid var(--line);
+  }
+  .part h2 {
+    font-size: 1.7rem;
+  }
+  .part h2 .num {
+    display: block;
+    margin-bottom: 10px;
+  }
+  .contact {
+    padding: 96px 0;
+  }
+  .contact-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 64px;
+    align-items: end;
+  }
+  .contact h2 {
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+    margin: 14px 0 18px;
+  }
+  .contact .btn {
+    margin-top: 12px;
+  }
+  dl {
+    margin: 0;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  dd {
+    margin: 0;
+  }
+  @media (max-width: 860px) {
+    .variants,
+    .part,
+    .contact-grid {
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+  }
+</style>

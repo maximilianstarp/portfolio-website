@@ -1,0 +1,111 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Timeline from '../components/Timeline.astro';
+import { education, scholarships, research, awards, skills, upcomingAcademic } from '../data/site';
+import { t, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const sections = [
+  { kicker: '01', title: de ? 'Studium' : 'Studies', entries: education },
+  { kicker: '02', title: de ? 'Forschung & Programme' : 'Research & programmes', entries: research },
+  { kicker: '03', title: de ? 'Förderung' : 'Scholarships', entries: scholarships },
+  { kicker: '04', title: de ? 'Auszeichnungen' : 'Awards', entries: awards },
+];
+---
+
+<Base lang={lang} title={t(ui.nav.academics, lang)} description={de ? 'Studium, Forschung, Stipendien und Auszeichnungen.' : 'Studies, research, scholarships and awards.'}>
+  <PageHead kicker={de ? 'Wissenschaft' : 'Academics'} title={de ? 'Mathematik als Werkzeug' : 'Mathematics as a tool'}>
+    <p>
+      {
+        de
+          ? 'Physik und Mathematik parallel, dazu Volkswirtschaftslehre. Mich interessieren Numerik, Simulation und stochastische Modelle, also die Frage, wie man ein System so beschreibt, dass man mit der Beschreibung rechnen kann. Der Plan: Master, dann Promotion.'
+          : 'Physics and mathematics in parallel, plus economics. I am interested in numerics, simulation and stochastic models: how to describe a system so that you can compute with the description. The plan: a master’s, then a PhD.'
+      }
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    {
+      sections.map((s) => (
+        <section class="part">
+          <h2>
+            <span class="num">{s.kicker} /</span>
+            {s.title}
+          </h2>
+          <Timeline entries={s.entries} lang={lang} />
+          {s.kicker === '02' && upcomingAcademic.length > 0 && (
+            <ul class="upcoming">
+              {upcomingAcademic.map((u) => (
+                <li>
+                  <span class="status in-progress">{de ? 'Geplant' : 'Planned'}</span> {t(u, lang)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))
+    }
+
+    <section class="part">
+      <h2><span class="num">05 /</span>{de ? 'Werkzeuge & Sprachen' : 'Tools & languages'}</h2>
+      <div class="grid-3 skills">
+        {
+          skills.map((s) => (
+            <div>
+              <p class="kicker">{t(s.label, lang)}</p>
+              <ul>
+                {s.items.map((i) => (
+                  <li>{t(i, lang)}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .part {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 40px;
+    padding: 64px 0;
+    border-top: 1px solid var(--line);
+  }
+  .part h2 {
+    font-size: 1.7rem;
+  }
+  .part h2 .num {
+    display: block;
+    margin-bottom: 10px;
+  }
+  .skills ul {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+    font-size: 0.95rem;
+  }
+  .skills li {
+    margin: 7px 0;
+  }
+  .upcoming {
+    list-style: none;
+    padding: 20px 0 0;
+    margin: 0;
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 860px) {
+    .part {
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding: 48px 0;
+    }
+  }
+</style>

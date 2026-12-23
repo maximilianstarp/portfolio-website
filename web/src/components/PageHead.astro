@@ -6,26 +6,35 @@ interface Props {
 const { kicker, title } = Astro.props;
 ---
 
-<header class="page-head wrap">
-  <p class="kicker">{kicker}</p>
-  <h1>{title}</h1>
-  <hr class="rule" />
-  <div class="intro read"><slot /></div>
+<header class="page-head">
+  <div class="wrap">
+    <p class="kicker">{kicker}</p>
+    <h1>{title}</h1>
+    <hr class="rule" />
+    <div class="intro read"><slot /></div>
+  </div>
 </header>
 
 <style>
   .page-head {
-    padding-top: 72px;
-    padding-bottom: 40px;
+    padding: 88px 0 56px;
+    background:
+      linear-gradient(to bottom, transparent, var(--bg) 92%),
+      repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 72px),
+      repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 72px);
+    background-color: var(--bg);
   }
   .kicker {
-    margin-bottom: 16px;
+    margin-bottom: 18px;
   }
   h1 {
-    margin-bottom: 28px;
+    margin-bottom: 30px;
+    font-size: clamp(2.6rem, 6vw, 4.4rem);
   }
   .intro {
-    margin-top: 28px;
-    font-size: 1.12rem;
+    margin-top: 30px;
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    line-height: 1.5;
   }
 </style>

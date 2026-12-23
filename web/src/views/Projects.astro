@@ -1,0 +1,140 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { projects, site } from '../data/site';
+import { t, href, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+---
+
+<Base lang={lang} title={t(ui.nav.projects, lang)} description={de ? 'Case Studies: Datenanalyse, Echtzeitsteuerung, Webanwendungen.' : 'Case studies: data analysis, real-time control, web applications.'}>
+  <PageHead kicker={de ? 'Projekte' : 'Projects'} title={de ? 'Projekte' : 'Projects'}>
+    <p>
+      {
+        de
+          ? 'Jedes Projekt als Case Study: Ausgangslage, Vorgehen, die Abwägungen dahinter und was am Ende herauskam. Code und Dokumentation liegen offen auf '
+          : 'Each project as a case study: the problem, the approach, the trade-offs behind it and what came out. Code and documentation are public on '
+      }<a href={site.github}>GitHub</a>.
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    <ol class="list">
+      {
+        projects.map((p, i) => (
+          <li class="reveal">
+            <a class="row" href={href(`/projects/${p.slug}`, lang)}>
+              <span class="num">{String(i + 1).padStart(2, '0')} /</span>
+              <div class="body">
+                <div class="top">
+                  <h2>{t(p.title, lang)}</h2>
+                  <span class={`status ${p.status}`}>{t(ui.status[p.status], lang)}</span>
+                </div>
+                <p class="meta">
+                  {p.year} · {t(p.role, lang)}
+                </p>
+                <p class="one">{t(p.oneLiner, lang)}</p>
+                <ul class="tags">
+                  {p.stack.map((s) => (
+                    <li>{s}</li>
+                  ))}
+                </ul>
+              </div>
+              <div class="thumb">
+                {p.cover ? (
+                  <Image src={p.cover.src} alt="" widths={[300, 600]} sizes="260px" />
+                ) : (
+                  <span class="nothumb" aria-hidden="true">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                )}
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</Base>
+
+<style>
+  .list {
+    list-style: none;
+    margin: 0 0 80px;
+    padding: 0;
+    border-top: 1px solid var(--text);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 64px 1fr 260px;
+    gap: 28px;
+    padding: 40px 0;
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .row:hover h2 {
+    color: var(--orange-text);
+  }
+  .num {
+    padding-top: 12px;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  h2 {
+    transition: color 0.15s;
+  }
+  .meta {
+    margin: 8px 0 12px;
+  }
+  .one {
+    max-width: var(--read);
+    color: var(--muted);
+  }
+  .thumb {
+    aspect-ratio: 4 / 3;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    background: var(--paper);
+  }
+  .thumb :global(img) {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .nothumb {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    font-family: var(--serif);
+    font-size: 3rem;
+    color: var(--line-strong);
+    background:
+      repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 24px),
+      repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 24px);
+  }
+  @media (max-width: 860px) {
+    .row {
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    .thumb {
+      order: -1;
+    }
+    .nothumb {
+      display: none;
+    }
+    .thumb:has(.nothumb) {
+      display: none;
+    }
+  }
+</style>

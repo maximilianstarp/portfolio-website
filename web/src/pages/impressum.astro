@@ -5,8 +5,8 @@ import { site, legal } from '../data/site';
 if (legal.address.length === 0) console.warn('[impressum] legal.address ist leer: vor dem Livegang eintragen.');
 ---
 
-<Base title="Impressum" noindex>
-  <PageHead kicker="Legal" title="Impressum">
+<Base lang="de" title="Impressum" noindex deOnly>
+  <PageHead kicker="Rechtliches" title="Impressum">
     <h2>Angaben gemäß § 5 DDG</h2>
     <p>
       {legal.name}<br />
@@ -20,5 +20,5 @@ if (legal.address.length === 0) console.warn('[impressum] legal.address ist leer
 </Base>
 
 <style>
-  h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+  h2 { font-size: 1.25rem; margin: 32px 0 8px; }
 </style>

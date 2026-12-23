@@ -4,9 +4,9 @@
 #   ./deploy/uninstall.sh              Probelauf: zeigt nur an, was gelöscht würde
 #   ./deploy/uninstall.sh --wirklich   löscht tatsächlich (mit Bestätigung)
 #
-# Entfernt: nginx-Konfiguration (mit Test + Reload), Zertifikat, Container, Image,
-# Projektordner. Nicht: Eintrag in /opt/infrastructure/deploy/auto-deploy.sh,
-# DNS bei Strato, GitHub-Repo (Hinweis am Ende).
+# Entfernt: Cronjob (deploy/update.sh), nginx-Konfiguration (mit Test + Reload),
+# Zertifikat, Container, Image, Projektordner. Nicht: DNS bei Strato, GitHub-Repo
+# (Hinweis am Ende).
 #
 # Umgebungsvariablen (optional): DOMAIN, APP_DIR, NGINX_CONF, CERTBOT_DIR, NGINX_CONTAINER
 
@@ -28,6 +28,7 @@ main() {
   [ "$(printf %s "$app_dir" | tr -cd / | wc -c)" -ge 3 ] || die "Unsicherer Pfad $app_dir – Abbruch."
 
   echo "Folgendes wird entfernt:"
+  echo "  Cronjob:    $(crontab -l 2>/dev/null | cron_match "$app_dir" | wc -l) Eintrag/Einträge für $app_dir"
   echo "  nginx:      $nginx_conf $( [ -f "$nginx_conf" ] && echo "(vorhanden)" || echo "(fehlt)")"
   echo "  Zertifikat: $domain $( [ -d "$certbot_dir/conf/live/$domain" ] && echo "(vorhanden)" || echo "(fehlt)")"
   echo "  Container:  $(docker ps -a --filter "label=com.docker.compose.project=$project" --format '{{.Names}}' | tr '\n' ' ')"
@@ -41,7 +42,13 @@ main() {
   read -r -p "Zum Bestätigen die Domain eintippen ($domain): " answer
   [ "$answer" = "$domain" ] || die "Eingabe stimmt nicht – nichts gelöscht."
 
-  log "1/4 nginx-Konfiguration entfernen"
+  log "1/5 Cronjob entfernen"
+  if crontab -l >/dev/null 2>&1; then
+    crontab -l | cron_match "$app_dir" -v \
+      | grep -v -F "# Portfolio: prod alle" | crontab - || true
+  fi
+
+  log "2/5 nginx-Konfiguration entfernen"
   if [ -f "$nginx_conf" ]; then
     mv "$nginx_conf" "$nginx_conf.removed"
     if docker exec "$nginx_container" nginx -t >/dev/null 2>&1; then
@@ -53,17 +60,17 @@ main() {
     fi
   fi
 
-  log "2/4 Zertifikat löschen"
+  log "3/5 Zertifikat löschen"
   if [ -d "$certbot_dir/conf/live/$domain" ]; then
     docker run --rm -v "$certbot_dir/conf:/etc/letsencrypt" -v "$certbot_dir/www:/var/www/certbot" \
       certbot/certbot delete --cert-name "$domain" --non-interactive
   fi
 
-  log "3/4 Container und Image entfernen"
+  log "4/5 Container und Image entfernen"
   ( cd "$app_dir" && docker compose down --remove-orphans --rmi local ) || true
   docker images -q portfolio-app | xargs -r docker rmi -f
 
-  log "4/4 Ordner löschen"
+  log "5/5 Ordner löschen"
   cd /
   rm -rf -- "$app_dir"
   log "Fertig."
@@ -73,9 +80,12 @@ main() {
 notes() {
   echo
   echo "HINWEIS – danach von Hand:"
-  echo "  • Pfad aus PROJECTS=(...) in /opt/infrastructure/deploy/auto-deploy.sh entfernen"
   echo "  • DNS-Einträge für $1 bei Strato löschen oder umbiegen"
   echo "  • bei Bedarf das GitHub-Repository löschen"
+}
+# Cron-Zeilen, die das Update-Skript dieses Ordners aufrufen (mit -v: alle anderen)
+cron_match() {
+  awk -v d="$1" -v inv="${2:-}" '{ m = index($0, d) && index($0, "deploy/update.sh"); if ((inv == "-v") != m) print }'
 }
 log() { echo "[$(date '+%H:%M:%S')] $*"; }
 die() { echo "Fehler: $*" >&2; exit 1; }

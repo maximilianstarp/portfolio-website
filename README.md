@@ -22,7 +22,7 @@ web/
 ├── src/components/      chart, diagram, timeline, portrait
 ├── Dockerfile           multi-stage build → nginx
 └── nginx.conf           headers, clean URLs, 404
-deploy/                  branch sync, reverse-proxy template, uninstall
+deploy/                  branch sync, server update (cron), reverse-proxy template, uninstall
 ```
 
 ## Development

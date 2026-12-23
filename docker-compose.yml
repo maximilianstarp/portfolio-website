@@ -1,0 +1,25 @@
+# Produktion: eine statische App (nginx) ohne Datenbank.
+# Auf dem Server kommt docker-compose.override.yml dazu (keine Host-Ports, Netz public-proxy).
+name: portfolio
+
+services:
+  app:
+    build:
+      context: ./web
+      args:
+        SITE_URL: ${SITE_URL:-https://max-starp.de}
+        ALLOW_INDEXING: ${ALLOW_INDEXING:-false}
+    image: portfolio-app:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"   # nur lokal; auf dem Server per Override entfernt
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"

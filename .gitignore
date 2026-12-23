@@ -1,0 +1,15 @@
+# Geheimnisse
+.env
+.env.*
+!.env.example
+# Abhängigkeiten / Builds
+node_modules/
+dist/
+.astro/
+# Laufzeitdaten
+*.log
+# Server-spezifisch
+docker-compose.override.yml
+# Editor
+.idea/
+.vscode/

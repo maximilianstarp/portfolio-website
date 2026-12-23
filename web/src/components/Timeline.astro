@@ -1,0 +1,74 @@
+---
+import type { Entry } from '../data/site';
+interface Props {
+  entries: Entry[];
+}
+const { entries } = Astro.props;
+---
+
+<ol class="timeline">
+  {
+    entries.map((e) => (
+      <li>
+        <span class="meta period">{e.period}</span>
+        <div>
+          <h3>{e.title}</h3>
+          {e.org && <p class="org muted">{e.org}</p>}
+          {e.points && (
+            <ul>
+              {e.points.map((p) => (
+                <li>{p}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ol>
+
+<style>
+  .timeline {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .timeline > li {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 24px;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+  .timeline > li:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .period {
+    padding-top: 4px;
+  }
+  h3 {
+    font-size: 1.15rem;
+  }
+  .org {
+    margin: 4px 0 0;
+    font-size: 0.92rem;
+  }
+  ul {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    font-size: 0.95rem;
+  }
+  ul li {
+    margin: 4px 0;
+  }
+  ul li::marker {
+    color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .timeline > li {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+  }
+</style>

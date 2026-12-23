@@ -1,0 +1,70 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Timeline from '../components/Timeline.astro';
+import { policy, policyTopics, projects } from '../data/site';
+const related = projects.filter((p) => p.strands.includes('policy'));
+---
+
+<Base title="Policy" description="Politische Arbeit und Public Affairs: Bundestag, Junge Union Bonn, Talentschmiede.NRW.">
+  <PageHead kicker="Policy & Public Affairs" title="Politik & Institutionen">
+    <p>
+      Analytische Arbeit für politische Entscheidungen: Briefings, Antragsarbeit und datengestützte Auswertung. Der
+      Schwerpunkt liegt auf Inhalten und Gremienarbeit, nicht auf Wahlkampf.
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    <section>
+      <div class="section-head"><h2>Stationen</h2></div>
+      <Timeline entries={policy} />
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Themenfelder</h2></div>
+      <ul class="topics">
+        {policyTopics.map((t, i) => <li><span class="mono num">{String(i + 1).padStart(2, '0')}</span>{t}</li>)}
+      </ul>
+    </section>
+
+    {
+      related.length > 0 && (
+        <section>
+          <div class="section-head"><h2>Arbeitsproben</h2></div>
+          <ul class="topics">
+            {related.map((p) => (
+              <li>
+                <span class="mono num">→</span>
+                <span>
+                  <a href={`/projects/${p.slug}`}>{p.title}</a>
+                  <span class="muted"> — {p.oneLiner}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </div>
+</Base>
+
+<style>
+  .topics {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    max-width: var(--read);
+  }
+  .topics li {
+    display: grid;
+    grid-template-columns: 48px 1fr;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .topics li:first-child {
+    border-top: 0;
+  }
+  .topics .num {
+    padding-top: 3px;
+  }
+</style>

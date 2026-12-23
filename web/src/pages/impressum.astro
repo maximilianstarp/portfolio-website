@@ -1,0 +1,24 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import { site, legal } from '../data/site';
+if (legal.address.length === 0) console.warn('[impressum] legal.address ist leer: vor dem Livegang eintragen.');
+---
+
+<Base title="Impressum" noindex>
+  <PageHead kicker="Legal" title="Impressum">
+    <h2>Angaben gemäß § 5 DDG</h2>
+    <p>
+      {legal.name}<br />
+      {legal.address.map((l) => <>{l}<br /></>)}
+    </p>
+    <h2>Kontakt</h2>
+    <p>E-Mail: <a href={`mailto:${site.email}`}>{site.email}</a></p>
+    <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+    <p>{legal.name}, Anschrift wie oben.</p>
+  </PageHead>
+</Base>
+
+<style>
+  h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+</style>

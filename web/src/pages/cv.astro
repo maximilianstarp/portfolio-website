@@ -1,0 +1,85 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Timeline from '../components/Timeline.astro';
+import { site, cvVariants, work } from '../data/site';
+---
+
+<Base title="CV & Kontakt" description="Lebenslauf in drei Varianten und Kontakt.">
+  <PageHead kicker="CV & Contact" title="Lebenslauf & Kontakt">
+    <p>
+      Ein Datenbestand, drei Schwerpunkte. Jede Variante ordnet dieselben Fakten für eine andere Leserschaft.
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    <section>
+      <div class="section-head"><h2>Varianten</h2></div>
+      <div class="grid-3">
+        {
+          cvVariants.map((v, i) => (
+            <div class="variant">
+              <span class="mono num">{String(i + 1).padStart(2, '0')} /</span>
+              <h3>{v.title}</h3>
+              <p class="muted">{v.focus}</p>
+              {v.file ? (
+                <a class="btn" href={v.file} download>PDF herunterladen</a>
+              ) : (
+                <a class="btn" href={`mailto:${site.email}?subject=${encodeURIComponent('CV-Anfrage: ' + v.title)}`}>
+                  Per E-Mail anfragen
+                </a>
+              )}
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Berufspraxis</h2></div>
+      <Timeline entries={work} />
+    </section>
+
+    <section class="contact">
+      <div class="section-head"><h2>Kontakt</h2></div>
+      <div class="read">
+        <p>
+          Ansprechbar für Praktika und Werkstudentenstellen mit Daten- oder Systembezug, Forschungsprojekte sowie
+          inhaltliche Mitarbeit in Politik und Verbänden.
+        </p>
+        <dl>
+          <div><dt class="meta">E-Mail</dt><dd><a href={`mailto:${site.email}`}>{site.email}</a></dd></div>
+          <div><dt class="meta">LinkedIn</dt><dd><a href={site.linkedin} rel="me">max-starp</a></dd></div>
+          <div><dt class="meta">GitHub</dt><dd><a href={site.github} rel="me">@maximilianstarp</a></dd></div>
+          <div><dt class="meta">Ort</dt><dd>{site.location}</dd></div>
+        </dl>
+        <a class="btn primary" href={`mailto:${site.email}`}>E-Mail schreiben</a>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .variant {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .variant p {
+    flex: 1;
+    font-size: 0.95rem;
+  }
+  dl {
+    margin: 24px 0 32px;
+  }
+  dl div {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+  }
+  dd {
+    margin: 0;
+  }
+</style>

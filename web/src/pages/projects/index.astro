@@ -1,0 +1,80 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { projects, site } from '../../data/site';
+const statusLabel = { live: 'Live', 'in-progress': 'In Progress', archived: 'Archiv' } as const;
+---
+
+<Base title="Projekte" description="Case Studies: Datenanalyse, Optimierung und Echtzeit-Steuerung.">
+  <PageHead kicker="Work / Projects" title="Projekte">
+    <p>
+      Kuratierte Case Studies statt Repo-Liste: jeweils Problem, Methode, Trade-offs und Ergebnis. Code und Dokumentation
+      liegen offen auf <a href={site.github}>GitHub</a>.
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    <ol class="list">
+      {
+        projects.map((p, i) => (
+          <li>
+            <span class="mono num">{String(i + 1).padStart(2, '0')} /</span>
+            <div class="body">
+              <div class="row">
+                <h2>
+                  <a href={`/projects/${p.slug}`}>{p.title}</a>
+                </h2>
+                <span class={`status ${p.status}`}>{statusLabel[p.status]}</span>
+              </div>
+              <p class="meta">{p.year}</p>
+              <p>{p.oneLiner}</p>
+              <ul class="tags">
+                {p.stack.map((s) => (
+                  <li>{s}</li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</Base>
+
+<style>
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .list > li {
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    gap: 16px;
+    padding: 36px 0;
+    border-top: 1px solid var(--line);
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  h2 a {
+    text-decoration: none;
+  }
+  .body > p:last-of-type {
+    max-width: var(--read);
+    margin-top: 8px;
+  }
+  .num {
+    padding-top: 10px;
+  }
+  @media (max-width: 640px) {
+    .list > li {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+  }
+</style>

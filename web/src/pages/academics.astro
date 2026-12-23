@@ -1,0 +1,82 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Timeline from '../components/Timeline.astro';
+import { education, scholarships, research, awards, skills, upcomingAcademic } from '../data/site';
+---
+
+<Base title="Academics" description="Studium, Forschung, Stipendien und Auszeichnungen.">
+  <PageHead kicker="Academics & Research" title="Wissenschaft & Methodik">
+    <p>
+      Doppelstudium Physik und Mathematik mit Volkswirtschaftslehre in Bonn. Interesse an Numerik, Simulation und
+      stochastischer Modellierung, mit dem Ziel Master und Promotion.
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    <section>
+      <div class="section-head"><h2>Studium</h2></div>
+      <Timeline entries={education} />
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Forschung & Programme</h2></div>
+      <Timeline entries={research} />
+      {
+        upcomingAcademic.length > 0 && (
+          <ul class="upcoming">
+            {upcomingAcademic.map((u) => (
+              <li><span class="status in-progress">Geplant</span> {u}</li>
+            ))}
+          </ul>
+        )
+      }
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Förderung</h2></div>
+      <Timeline entries={scholarships} />
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Auszeichnungen</h2></div>
+      <Timeline entries={awards} />
+    </section>
+
+    <section>
+      <div class="section-head"><h2>Werkzeuge & Sprachen</h2></div>
+      <div class="grid-3">
+        {
+          skills.map((s) => (
+            <div>
+              <p class="kicker">{s.label}</p>
+              <ul class="plain">
+                {s.items.map((i) => (
+                  <li>{i}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .plain {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+    font-size: 0.95rem;
+  }
+  .plain li {
+    margin: 6px 0;
+  }
+  .upcoming {
+    list-style: none;
+    padding: 20px 0 0;
+    margin: 0;
+    border-top: 1px solid var(--line);
+  }
+</style>

@@ -1,0 +1,146 @@
+---
+import Base from '../../layouts/Base.astro';
+import { projects, type Project } from '../../data/site';
+
+export function getStaticPaths() {
+  return projects.map((p, i) => ({ params: { slug: p.slug }, props: { project: p, index: i } }));
+}
+
+interface Props {
+  project: Project;
+  index: number;
+}
+const { project: p, index } = Astro.props;
+const statusLabel = { live: 'Live', 'in-progress': 'In Progress', archived: 'Archiv' }[p.status];
+const next = projects[(index + 1) % projects.length];
+
+const blocks: { n: string; title: string; items: string[] | string }[] = [
+  { n: '01', title: 'Problem', items: p.problem },
+  { n: '02', title: 'Methode & Architektur', items: p.method },
+  { n: '03', title: 'Trade-offs & Grenzen', items: p.tradeoffs },
+  { n: '04', title: 'Ergebnis', items: p.result },
+];
+---
+
+<Base title={p.title} description={p.oneLiner}>
+  <article class="wrap">
+    <header class="head">
+      <p class="kicker"><a href="/projects">Projekte</a><span class="dot-sep">/</span>{p.year}</p>
+      <h1>{p.title}</h1>
+      <hr class="rule" />
+      <div class="sub">
+        <p class="lead">{p.oneLiner}</p>
+        <dl class="facts">
+          <div><dt class="meta">Status</dt><dd><span class={`status ${p.status}`}>{statusLabel}</span></dd></div>
+          <div>
+            <dt class="meta">Stack</dt>
+            <dd><ul class="tags">{p.stack.map((s) => <li>{s}</li>)}</ul></dd>
+          </div>
+          {p.repo && (
+            <div>
+              <dt class="meta">Code</dt>
+              <dd><a href={p.repo}>{p.repo.replace('https://github.com/', '')}</a></dd>
+            </div>
+          )}
+        </dl>
+      </div>
+    </header>
+
+    {
+      blocks.map((b) => (
+        <section class="block">
+          <h2>
+            <span class="mono num">{b.n} /</span> {b.title}
+          </h2>
+          <div class="content read">
+            {typeof b.items === 'string' ? (
+              <p>{b.items}</p>
+            ) : (
+              <ul>
+                {b.items.map((it) => (
+                  <li>{it}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+      ))
+    }
+
+    <nav class="next" aria-label="Nächstes Projekt">
+      <span class="meta">Nächstes Projekt</span>
+      <a href={`/projects/${next.slug}`}>{next.title} →</a>
+    </nav>
+  </article>
+</Base>
+
+<style>
+  .head {
+    padding: 72px 0 48px;
+  }
+  .head .kicker {
+    margin-bottom: 16px;
+  }
+  .head .kicker a {
+    text-decoration: none;
+  }
+  h1 {
+    margin-bottom: 28px;
+  }
+  .sub {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 48px;
+    margin-top: 28px;
+  }
+  .lead {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+    line-height: 1.5;
+  }
+  .facts {
+    margin: 0;
+    display: grid;
+    gap: 16px;
+  }
+  .facts dd {
+    margin: 4px 0 0;
+    font-size: 0.92rem;
+  }
+  .block {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 32px;
+    padding: 40px 0;
+  }
+  .block h2 {
+    font-size: 1.35rem;
+  }
+  .content ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+  .content li {
+    margin: 0 0 10px;
+  }
+  .content li::marker {
+    color: var(--orange);
+  }
+  .next {
+    border-top: 1px solid var(--line);
+    padding: 32px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-family: var(--serif);
+    font-size: 1.2rem;
+  }
+  @media (max-width: 820px) {
+    .sub,
+    .block {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+  }
+</style>

@@ -1,0 +1,14 @@
+# Vorlage für den Server: als docker-compose.override.yml neben docker-compose.yml ablegen
+# (nicht im Repo). Keine Host-Ports, erreichbar nur über das Netz „public-proxy“.
+services:
+  app:
+    container_name: portfolio-app
+    ports: !reset []
+    networks:
+      public-proxy:
+        aliases:
+          - portfolio-app
+
+networks:
+  public-proxy:
+    external: true

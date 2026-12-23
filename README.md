@@ -1,33 +1,62 @@
-# Portfolio-Website
+# portfolio-website
 
-Statische Portfolio-Seite (Astro) von Maximilian Starp. Ausgeliefert von einem nginx-Container
-hinter dem gemeinsamen `infrastructure-nginx` (Workflow: `../workflow.md`, Update-Option B).
+Source of my personal website at [max-starp.de](https://max-starp.de): projects, academics and
+policy work, in German and English.
 
-## Inhalte pflegen
+## Stack
 
-Alle Fakten stehen in **`web/src/data/site.ts`** (Master-Datensatz):
+- [Astro](https://astro.build) as a static site generator, no client-side JavaScript framework
+- Plain CSS, self-hosted variable fonts (Newsreader, Inter, JetBrains Mono)
+- Charts and diagrams as hand-written SVG, rendered at build time
+- Images optimised at build time via `astro:assets` (WebP, metadata stripped)
+- Served by an unprivileged nginx container (strict CSP, no cookies, no tracking)
 
-- `projects` – Case Studies (Problem, Methode, Trade-offs, Ergebnis)
-- `education`, `research`, `scholarships`, `awards`, `work`, `policy` – Stationen
-- `now` und `site.updated` – einmal pro Quartal aktualisieren
-- `flags.ventures` / `flags.books` – Backlog-Seiten einschalten (Seite + Navigation)
-- `cvVariants[].file` – Pfad zum PDF, sobald es unter `web/public/cv/` liegt
-- `legal.address` – Anschrift fürs Impressum (Pflicht vor dem Livegang)
+## Structure
 
-## Lokal
-
-```bash
-cd web && npm install && npm run dev        # http://localhost:4321
-npm run check && npm run build              # Typecheck + statischer Build nach dist/
-docker compose up -d --build                # Produktions-Image lokal: http://127.0.0.1:8080
+```
+web/
+├── src/data/site.ts     all content (bilingual, typed) – the single source of truth
+├── src/i18n.ts          language helpers and UI strings
+├── src/views/           page templates, shared by both languages
+├── src/pages/           routes: German at /, English at /en
+├── src/components/      chart, diagram, timeline, portrait
+├── Dockerfile           multi-stage build → nginx
+└── nginx.conf           headers, clean URLs, 404
+deploy/                  branch sync, reverse-proxy template, uninstall
 ```
 
-## Veröffentlichen
+## Development
+
+Requires Node.js 22+.
 
 ```bash
-git switch dev   # … arbeiten, committen …
-./deploy/sync-branches.sh --yes   # Check + Build, prod = dev, beide pushen
+cd web
+npm install
+npm run dev       # http://localhost:4321
+npm run check     # type check
+npm run build     # static output in web/dist
 ```
 
-Der Server zieht `prod` über `/opt/infrastructure/deploy/auto-deploy.sh` (alle 5 Min.).
-Indexierung erst mit `ALLOW_INDEXING=true` in der Server-`.env`.
+Production image locally:
+
+```bash
+cp .env.example .env
+docker compose up -d --build   # http://127.0.0.1:8080
+```
+
+## Configuration
+
+| Variable         | Purpose                                                         |
+| ---------------- | --------------------------------------------------------------- |
+| `SITE_URL`       | Canonical URL, used for hreflang links and the sitemap          |
+| `ALLOW_INDEXING` | `false` adds `noindex` and a blocking `robots.txt`; `true` enables the sitemap |
+
+## Branches
+
+`dev` is for work in progress, `prod` is what is live. `deploy/sync-branches.sh` runs the
+checks and fast-forwards `prod` to `dev`.
+
+## Content
+
+The code is public so it can be read. The texts, photos and personal data on the site are
+my own and may not be reused without permission.

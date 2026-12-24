@@ -15,11 +15,12 @@ policy work, in German and English.
 
 ```
 web/
-├── src/data/site.ts     all content (bilingual, typed) – the single source of truth
+├── src/data/site.ts     CV, projects and page content (bilingual, typed)
+├── src/data/graph.ts    life-thread graph: strands, nodes, edges (private nodes never rendered)
 ├── src/i18n.ts          language helpers and UI strings
 ├── src/views/           page templates, shared by both languages
 ├── src/pages/           routes: German at /, English at /en
-├── src/components/      chart, diagram, timeline, story, weave, portrait
+├── src/components/      story graph, plain CV, chart, diagram, timeline, story, portrait
 ├── Dockerfile           multi-stage build → nginx
 └── nginx.conf           headers, clean URLs, 404
 deploy/                  branch sync, server update (cron), reverse-proxy template, uninstall

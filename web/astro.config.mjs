@@ -12,4 +12,6 @@ export default defineConfig({
   devToolbar: { enabled: false },
   build: { format: 'file' },
   integrations: allowIndexing ? [sitemap()] : [],
+  // Skripte nie inline: die CSP erlaubt nur script-src 'self'.
+  vite: { build: { assetsInlineLimit: 0 } },
 });

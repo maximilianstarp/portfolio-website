@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import Story from '../components/Story.astro';
 import EnergyChart from '../components/EnergyChart.astro';
-import { thread, projects } from '../data/site';
+import { projects } from '../data/site';
 import { t, href, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -11,7 +11,6 @@ interface Props {
 }
 const { lang } = Astro.props;
 const de = lang === 'de';
-const economy = thread('economy');
 const energy = projects.find((p) => p.slug === 'energy-poverty')!;
 ---
 
@@ -20,8 +19,8 @@ const energy = projects.find((p) => p.slug === 'energy-poverty')!;
     <p>
       {
         de
-          ? 'Hinter fast jeder technischen Frage steht eine wirtschaftliche: Was kostet es, wer trägt es, was hätte man stattdessen tun können? Dieser Faden führt vom Vokabular über die Modelle zu einer Anwendung mit echten Daten.'
-          : 'Almost every technical question hides an economic one: what does it cost, who bears it, what else could the money have done? This thread runs from the vocabulary through the models to an application with real data.'
+          ? 'Hinter fast jeder technischen Frage steht eine wirtschaftliche: Was kostet es, wer trägt es, was hätte man stattdessen tun können? Dieser Strang führt vom Vokabular über die Modelle zu einer Anwendung mit echten Daten, und weiter zu einer eigenen Gründung.'
+          : 'Almost every technical question hides an economic one: what does it cost, who bears it, what else could the money have done? This strand runs from the vocabulary through the models to an application with real data, and on towards a company of my own.'
       }
     </p>
   </PageHead>
@@ -31,9 +30,9 @@ const energy = projects.find((p) => p.slug === 'energy-poverty')!;
       <h2>
         <span class="num">01 /</span>
         {de ? 'Der Faden' : 'The thread'}
-        <span class="question">{t(economy.question, lang)}</span>
+        <span class="question">{de ? 'Wer bezahlt, und was bringt es?' : 'Who pays, and what does it achieve?'}</span>
       </h2>
-      <Story thread={economy} lang={lang} />
+      <Story strand="economics" lang={lang} />
     </section>
 
     <section class="part">

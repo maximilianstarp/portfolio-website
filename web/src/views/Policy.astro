@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import Story from '../components/Story.astro';
-import { thread, policyTopics, projects } from '../data/site';
+import { policyTopics, projects } from '../data/site';
 import { t, href, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -11,8 +11,6 @@ interface Props {
 const { lang } = Astro.props;
 const de = lang === 'de';
 const related = projects.filter((p) => p.strands.includes('policy'));
-const service = thread('service');
-const policyThread = thread('policy');
 ---
 
 <Base lang={lang} title={t(ui.nav.policy, lang)} description={de ? 'Engagement und politische Arbeit: Messdiener, Technik-Team, Junge Union Bonn, Bundestag, Landtag.' : 'Service and political work: altar server, stage crew, Junge Union Bonn, Bundestag, state parliament.'}>
@@ -30,19 +28,19 @@ const policyThread = thread('policy');
     <section class="part" id="engagement">
       <h2>
         <span class="num">01 /</span>
-        {t(service.title, lang)}
-        <span class="question">{t(service.question, lang)}</span>
+        {de ? 'Engagement & Leadership' : 'Community & leadership'}
+        <span class="question">{de ? 'Wo werde ich gebraucht?' : 'Where am I needed?'}</span>
       </h2>
-      <Story thread={service} lang={lang} />
+      <Story strand="community" lang={lang} />
     </section>
 
     <section class="part">
       <h2>
         <span class="num">02 /</span>
         {de ? 'Politische Arbeit' : 'Political work'}
-        <span class="question">{t(policyThread.question, lang)}</span>
+        <span class="question">{de ? 'Wie wird aus einer guten Begründung eine Entscheidung?' : 'How does a good argument become a decision?'}</span>
       </h2>
-      <Story thread={policyThread} lang={lang} />
+      <Story strand="politics" lang={lang} />
     </section>
 
     <section class="part">

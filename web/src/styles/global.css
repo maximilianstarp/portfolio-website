@@ -4,25 +4,27 @@
 @import '@fontsource-variable/jetbrains-mono';
 
 :root {
-  --bg: #f7f7f5;
+  color-scheme: light;
+  --bg: #f7f6f2;
   --paper: #ffffff;
-  --text: #141416;
-  --ink: #141416;
-  --ink-2: #1d1e22;
-  --muted: #5d6169;
-  --line: #e4e4e7;
-  --line-strong: #c9cbd1;
+  --text: #141413;
+  --ink: #141413;
+  --ink-2: #1d1d1b;
+  --muted: #5e5f63;
+  --line: #e5e3dd;
+  --line-strong: #c9c7c0;
   --blue: #1b365d;
-  --orange: #d94e1f;
-  --orange-text: #b8401a;
+  --orange: #e05a1e;
+  --orange-text: #b8461a;
   --orange-light: #f08a5d;
-  --orange-wash: #fdeee8;
+  --orange-wash: #fbeee7;
 
-  /* Fäden */
-  --t-science: #1b365d;
-  --t-economy: #2e7d6b;
-  --t-policy: #d94e1f;
-  --t-service: #9c8a6a;
+  /* Stränge: nur als kleine Farbpunkte, bewusst gedämpft */
+  --s-science: #3d5a80;
+  --s-math: #6b5b95;
+  --s-economics: #3f7d6b;
+  --s-community: #9c8a6a;
+  --s-politics: #a0522d;
 
   --serif: 'Newsreader Variable', Georgia, serif;
   --sans: 'Inter Variable', system-ui, sans-serif;
@@ -30,6 +32,27 @@
 
   --read: 700px;
   --wide: 1160px;
+}
+
+/* Dark Mode: per data-theme (public/theme-init.js setzt es vor dem ersten Paint) */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111110;
+  --paper: #1a1a18;
+  --text: #ecebe6;
+  --ink: #0a0a09;
+  --ink-2: #161614;
+  --muted: #9d9c95;
+  --line: #2a2a27;
+  --line-strong: #44433f;
+  --blue: #8fa9cf;
+  --orange-text: #f08a5d;
+  --orange-wash: #2a1a12;
+  --s-science: #7f9cc6;
+  --s-math: #a595cc;
+  --s-economics: #7cb7a5;
+  --s-community: #c4b18f;
+  --s-politics: #d38a63;
 }
 
 *,
@@ -49,6 +72,10 @@ body {
   color: var(--text);
   font: 400 17px/1.62 var(--sans);
   -webkit-font-smoothing: antialiased;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 img {
@@ -232,8 +259,28 @@ a:hover { color: var(--orange-text); text-decoration-color: var(--orange); }
   html { scroll-behavior: auto; }
 }
 
-/* Fadenfarbe als --c, für Story, Teppich und Karten */
-.t-science { --c: var(--t-science); }
-.t-economy { --c: var(--t-economy); }
-.t-policy { --c: var(--t-policy); }
-.t-service { --c: var(--t-service); }
+/* Strangfarbe als --c */
+.s-science { --c: var(--s-science); }
+.s-math { --c: var(--s-math); }
+.s-economics { --c: var(--s-economics); }
+.s-community { --c: var(--s-community); }
+.s-politics { --c: var(--s-politics); }
+.sdot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--c); flex: none; }
+
+@media print {
+  .no-print { display: none !important; }
+  /* Druck immer hell, unabhängig vom Theme */
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --bg: #fff;
+    --paper: #fff;
+    --text: #111;
+    --muted: #555;
+    --line: #ddd;
+    --line-strong: #bbb;
+    --orange-text: #b8461a;
+  }
+  html,
+  body { background: #fff !important; color: #111; }
+}

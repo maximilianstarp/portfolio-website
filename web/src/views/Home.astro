@@ -1,565 +1,145 @@
 ---
-import { Image } from 'astro:assets';
+// Startseite: Story Graph (Standard) oder Plain CV, umschaltbar im Header.
+// Ohne JavaScript sind beide Ansichten untereinander sichtbar.
 import Base from '../layouts/Base.astro';
-import Portrait from '../components/Portrait.astro';
-import EnergyChart from '../components/EnergyChart.astro';
-import Weave from '../components/Weave.astro';
-import { site, hero, facts, projects, threads, now } from '../data/site';
-import { t, href, ui, type Lang } from '../i18n';
+import StoryGraph from '../components/StoryGraph.astro';
+import PlainCv from '../components/PlainCv.astro';
+import { type Lang } from '../i18n';
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
 const de = lang === 'de';
-
-const energy = projects.find((p) => p.slug === 'energy-poverty')!;
-const showcase = projects.filter((p) => p.featured && p.slug !== 'energy-poverty');
-const others = projects.filter((p) => !p.featured);
-const main = threads.filter((th) => th.key !== 'service');
-const service = threads.find((th) => th.key === 'service')!;
 ---
 
-<Base lang={lang}>
-  <!-- Hero -->
-  <section class="hero">
-    <div class="wrap hero-grid">
-      <div class="hero-text">
-        <p class="kicker">{t(hero.kicker, lang)}</p>
-        <h1>{site.name}</h1>
-        <hr class="rule" />
-        <p class="headline">{t(hero.headline, lang)}</p>
-        <p class="body">{t(hero.body, lang)}</p>
-        <div class="cta">
-          <a class="btn primary" href={href('/projects', lang)}>{de ? 'Projekte ansehen' : 'See projects'}</a>
-          <a class="btn" href={href('/cv', lang)}>{t(ui.nav.cv, lang)}</a>
-          <a class="arrow-link" href={site.linkedin} rel="me">LinkedIn</a>
-          <a class="arrow-link" href={site.github} rel="me">GitHub</a>
+<Base lang={lang} home>
+  <div class="view-graph">
+    <section class="hero">
+      <div class="wrap-wide">
+        <p class="kicker">{de ? 'Physik · Mathematik · Wirtschaft · Engagement · Politik' : 'Physics · Mathematics · Economics · Community · Politics'}</p>
+        <h1>
+          {
+            de
+              ? 'Ich arbeite an der Schnittstelle von Wissenschaft, Mathematik, Wirtschaft und Politik – mit dem Ziel, komplexe Systeme formal zu verstehen, eigene Ideen zu bauen und echten Impact zu erzeugen.'
+              : 'I work where science, mathematics, economics and politics meet – to understand complex systems formally, build my own ideas and create real impact.'
+          }
+        </h1>
+        <div class="cta no-print">
+          <a class="btn primary" href="#graph">{de ? 'Graph erkunden' : 'Explore the graph'}</a>
+          <button type="button" class="btn" data-print>{de ? 'CV als PDF drucken' : 'Print CV as PDF'}</button>
         </div>
       </div>
-      <div class="hero-portrait">
-        <Portrait />
-      </div>
-    </div>
+    </section>
 
-    <div class="wrap">
-      <dl class="facts">
-        {
-          facts.map((f) => (
-            <div>
-              <dt>{t(f.value, lang)}</dt>
-              <dd>{t(f.label, lang)}</dd>
-            </div>
-          ))
-        }
-      </dl>
-    </div>
-  </section>
+    <section class="wrap-wide graph" id="graph" aria-label="Story Graph">
+      <StoryGraph lang={lang} />
+    </section>
+  </div>
 
-  <!-- Teppich: die Fäden -->
-  <section class="section loom">
-    <div class="wrap">
-      <div class="section-head">
-        <div>
-          <span class="kicker">{de ? 'Der rote Faden' : 'The common thread'}</span>
-          <h2>{de ? 'Drei Fäden, ein Muster' : 'Three threads, one pattern'}</h2>
-        </div>
-      </div>
-      <p class="loom-intro">
-        {
-          de
-            ? 'Wissenschaft, Wirtschaft und Politik haben bei mir unterschiedlich früh angefangen und aus unterschiedlichen Gründen. Darunter läuft ein vierter Faden, älter als die Politik und unabhängig von ihr: Engagement. Wo die Fäden sich kreuzen, entstehen die Arbeiten, die mir am wichtigsten sind.'
-            : 'Science, economics and policy started at different times in my life, for different reasons. Beneath them runs a fourth thread, older than politics and independent of it: service. Where the threads cross is where my most important work happens.'
-        }
-      </p>
-      <Weave lang={lang} />
-
-      <div class="grid-3 threads">
-        {
-          main.map((th) => (
-            <a class={`thread-card reveal t-${th.key}`} href={href(th.href, lang)}>
-              <span class="swatch" aria-hidden="true" />
-              <h3>{t(th.title, lang)}</h3>
-              <p class="question">{t(th.question, lang)}</p>
-              <ol class="path">
-                {th.chapters.map((c) => (
-                  <li>
-                    <span class="meta">{t(c.when, lang)}</span> {t(c.short, lang)}
-                  </li>
-                ))}
-              </ol>
-              <span class="arrow-link">{de ? 'Den Faden lesen' : 'Follow the thread'}</span>
-            </a>
-          ))
-        }
-      </div>
-      <a class={`service-row reveal t-${service.key}`} href={href(service.href, lang)}>
-        <span class="swatch" aria-hidden="true" />
-        <span class="s-title">{t(service.title, lang)}</span>
-        <span class="muted">{service.chapters.map((c) => t(c.short, lang)).join(' → ')}</span>
-        <span class="arrow-link">{de ? 'Lesen' : 'Read'}</span>
-      </a>
-    </div>
-  </section>
-
-  <!-- Featured: Energiearmut -->
-  <section class="dark featured">
-    <div class="wrap">
-      <div class="section-head">
-        <div>
-          <span class="kicker">{de ? 'Wo alle Fäden sich kreuzen' : 'Where all threads cross'}</span>
-          <h2>{t(energy.title, lang)}</h2>
-        </div>
-        <a class="arrow-link" href={href(`/projects/${energy.slug}`, lang)}>{t(ui.readCase, lang)}</a>
-      </div>
-      <div class="feat-grid">
-        <div class="feat-text">
-          <p class="lead">{t(energy.oneLiner, lang)}</p>
-          <dl class="kf">
-            {
-              energy.keyFigures!.map((k) => (
-                <div>
-                  <dt>{t(k.value, lang)}</dt>
-                  <dd>{t(k.label, lang)}</dd>
-                </div>
-              ))
-            }
-          </dl>
-        </div>
-        <div class="feat-chart">
-          <EnergyChart lang={lang} />
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Weitere Projekte -->
-  <section class="section">
-    <div class="wrap">
-      <div class="section-head">
-        <div>
-          <span class="kicker">{de ? 'Projekte' : 'Projects'}</span>
-          <h2>{de ? 'Gebaut und im Einsatz' : 'Built and in use'}</h2>
-        </div>
-        <a class="arrow-link" href={href('/projects', lang)}>{t(ui.allProjects, lang)}</a>
-      </div>
-
-      {
-        showcase.map((p, i) => (
-          <article class:list={['show reveal', { flip: i % 2 === 1 }]}>
-            {p.cover && (
-              <a class="show-img" href={href(`/projects/${p.slug}`, lang)} tabindex="-1" aria-hidden="true">
-                <Image src={p.cover.src} alt="" widths={[480, 760, 1100]} sizes="(max-width: 860px) 100vw, 560px" />
-              </a>
-            )}
-            <div class="show-text">
-              <div class="show-meta">
-                <span class="num">{String(i + 2).padStart(2, '0')} /</span>
-                <span class={`status ${p.status}`}>{t(ui.status[p.status], lang)}</span>
-                <span class="meta">{p.year}</span>
-              </div>
-              <h3>
-                <a href={href(`/projects/${p.slug}`, lang)}>{t(p.title, lang)}</a>
-              </h3>
-              <p class="role meta">{t(p.role, lang)}</p>
-              <p>{t(p.oneLiner, lang)}</p>
-              {p.keyFigures && (
-                <dl class="mini-kf">
-                  {p.keyFigures.map((k) => (
-                    <div>
-                      <dt>{t(k.value, lang)}</dt>
-                      <dd>{t(k.label, lang)}</dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-              <ul class="tags">
-                {p.stack.slice(0, 6).map((s) => (
-                  <li>{s}</li>
-                ))}
-              </ul>
-              <a class="arrow-link" href={href(`/projects/${p.slug}`, lang)}>{t(ui.readCase, lang)}</a>
-            </div>
-          </article>
-        ))
-      }
-
-      <ul class="others">
-        {
-          others.map((p) => (
-            <li>
-              <a href={href(`/projects/${p.slug}`, lang)}>
-                <span class="o-title">{t(p.title, lang)}</span>
-                <span class="o-text">{t(p.oneLiner, lang)}</span>
-                <span class="meta">{p.year}</span>
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
-  </section>
-
-  <!-- Aktuell -->
-  <section class="section now">
-    <div class="wrap now-grid">
-      <div>
-        <span class="kicker">{de ? 'Aktuell' : 'Now'}</span>
-        <h2>{de ? 'Gerade dran' : 'Currently'}</h2>
-        <p class="meta">{t(ui.updated, lang)} {site.updated}</p>
-      </div>
-      <ul>
-        {now.map((n) => <li>{t(n, lang)}</li>)}
-      </ul>
-    </div>
+  <section class="view-cv wrap" id="cv" aria-label="Plain CV">
+    <PlainCv lang={lang} />
   </section>
 </Base>
 
+<script>
+  // Ansicht umschalten: html[data-view] = graph | cv, per #cv verlinkbar.
+  const html = document.documentElement;
+  const btns = document.querySelectorAll<HTMLButtonElement>('[data-view-btn]');
+  const langLinks = document.querySelectorAll<HTMLAnchorElement>('.lang a');
+
+  function setView(v: 'graph' | 'cv', push = true) {
+    html.dataset.view = v;
+    btns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.viewBtn === v)));
+    langLinks.forEach((a) => (a.hash = v === 'cv' ? 'cv' : ''));
+    if (push) history.replaceState(null, '', v === 'cv' ? '#cv' : location.pathname);
+    window.scrollTo({ top: 0 });
+  }
+  btns.forEach((b) => b.addEventListener('click', () => setView(b.dataset.viewBtn as 'graph' | 'cv')));
+  setView(location.hash === '#cv' ? 'cv' : 'graph', false);
+  if (location.hash === '#graph') document.getElementById('graph')?.scrollIntoView();
+  addEventListener('hashchange', () => location.hash === '#cv' && setView('cv', false));
+
+  document.querySelectorAll<HTMLButtonElement>('[data-print]').forEach((b) =>
+    b.addEventListener('click', () => {
+      setView('cv');
+      setTimeout(() => window.print(), 50);
+    }),
+  );
+</script>
+
 <style>
-  /* Hero */
+  :global(html[data-view='cv']) .view-graph,
+  :global(html[data-view='graph']) .view-cv {
+    display: none;
+  }
   .hero {
-    position: relative;
-    padding: 80px 0 0;
-    overflow: hidden;
-  }
-  .hero::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background:
-      repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 72px),
-      repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 72px);
-    mask-image: radial-gradient(ellipse 80% 70% at 75% 30%, #000 10%, transparent 75%);
-    opacity: 0.8;
-    pointer-events: none;
-  }
-  .hero-grid {
-    position: relative;
-    display: grid;
-    grid-template-columns: 1fr 380px;
-    gap: 72px;
-    align-items: center;
+    padding: 64px 0 40px;
   }
   .hero h1 {
-    font-size: clamp(3rem, 7.5vw, 5.6rem);
-    margin: 18px 0 30px;
-    letter-spacing: -0.025em;
-  }
-  .headline {
-    margin-top: 30px;
-    font-family: var(--serif);
-    font-style: italic;
-    font-size: clamp(1.35rem, 2.4vw, 1.75rem);
-    line-height: 1.35;
-    max-width: 620px;
-  }
-  .body {
-    color: var(--muted);
-    max-width: 600px;
+    font-size: clamp(1.7rem, 3.4vw, 2.7rem);
+    line-height: 1.18;
+    max-width: 960px;
+    margin-top: 18px;
+    font-weight: 400;
   }
   .cta {
     display: flex;
-    gap: 14px 20px;
+    gap: 12px;
     flex-wrap: wrap;
-    align-items: center;
-    margin-top: 32px;
+    margin-top: 30px;
   }
-  .facts {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    margin: 88px 0 0;
-    border-top: 1px solid var(--text);
+  .cta .btn {
+    cursor: pointer;
+    background: transparent;
+    color: inherit;
   }
-  .facts div {
-    padding: 24px 24px 36px 0;
-  }
-  .facts div + div {
-    padding-left: 24px;
-    border-left: 1px solid var(--line);
-  }
-  .facts dt {
-    font-family: var(--serif);
-    font-size: clamp(2rem, 3.6vw, 2.8rem);
-    line-height: 1;
-    color: var(--text);
-  }
-  .facts dd {
-    margin: 10px 0 0;
-    font-size: 0.88rem;
-    color: var(--muted);
-  }
-
-  /* Featured */
-  .featured {
-    padding: 96px 0;
-  }
-  .featured h2 {
-    font-size: clamp(2rem, 4vw, 3rem);
-  }
-  .feat-grid {
-    display: grid;
-    grid-template-columns: 340px 1fr;
-    gap: 56px;
-    align-items: start;
-  }
-  .lead {
-    font-family: var(--serif);
-    font-size: 1.2rem;
-    line-height: 1.5;
-  }
-  .kf {
-    margin: 32px 0 0;
-  }
-  .kf div {
-    padding: 16px 0;
-    border-top: 1px solid var(--line);
-  }
-  .kf dt {
-    font-family: var(--serif);
-    font-size: 2.2rem;
-    line-height: 1;
-    color: var(--orange-light);
-  }
-  .kf dd {
-    margin: 6px 0 0;
-    font-size: 0.88rem;
-    color: var(--muted);
-  }
-
-  /* Showcase */
-  .show {
-    display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    gap: 56px;
-    align-items: center;
-    padding: 40px 0 56px;
-  }
-  .show + .show {
-    border-top: 1px solid var(--line);
-    padding-top: 56px;
-  }
-  .show.flip .show-img {
-    order: 2;
-  }
-  .show-img {
-    display: block;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    aspect-ratio: 4 / 3;
-    background: var(--paper);
-  }
-  .show-img :global(img) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: left top;
-    transition: transform 0.5s ease;
-  }
-  .show-img:hover :global(img) {
-    transform: scale(1.03);
-  }
-  .show-meta {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-  .show h3 {
-    font-size: clamp(1.7rem, 3vw, 2.2rem);
-  }
-  .show h3 a {
-    text-decoration: none;
-  }
-  .role {
-    margin: 6px 0 16px;
-  }
-  .mini-kf {
-    display: flex;
-    gap: 28px;
-    margin: 20px 0;
-    flex-wrap: wrap;
-  }
-  .mini-kf dt {
-    font-family: var(--serif);
-    font-size: 1.6rem;
-    line-height: 1;
-    color: var(--orange-text);
-  }
-  .mini-kf dd {
-    margin: 4px 0 0;
-    font-size: 0.8rem;
-    color: var(--muted);
-    max-width: 160px;
-  }
-  .show .tags {
-    margin: 20px 0 24px;
-  }
-  .others {
-    list-style: none;
-    margin: 24px 0 0;
-    padding: 0;
-    border-top: 1px solid var(--text);
-  }
-  .others a {
-    display: grid;
-    grid-template-columns: 200px 1fr auto;
-    gap: 24px;
-    padding: 18px 0;
-    border-bottom: 1px solid var(--line);
-    text-decoration: none;
-    align-items: baseline;
-  }
-  .o-title {
-    font-family: var(--serif);
-    font-size: 1.2rem;
-  }
-  .o-text {
-    color: var(--muted);
-    font-size: 0.94rem;
-  }
-  .others a:hover .o-title {
-    color: var(--orange-text);
-  }
-
-  /* Teppich */
-  .loom {
-    background: var(--paper);
-    --bg: var(--paper);
-  }
-  .loom-intro {
-    max-width: var(--read);
-    font-family: var(--serif);
-    font-size: 1.2rem;
-    line-height: 1.5;
-    margin-bottom: 40px;
-  }
-  .threads {
-    margin-top: 48px;
-  }
-  .thread-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    text-decoration: none;
-  }
-  .swatch {
-    display: block;
-    width: 44px;
-    height: 3px;
-    background: var(--c);
-  }
-  .thread-card h3 {
-    font-size: 1.6rem;
-  }
-  .question {
-    margin: 0;
-    font-family: var(--serif);
-    font-style: italic;
-    color: var(--muted);
-  }
-  .path {
-    list-style: none;
-    padding: 0;
-    margin: 8px 0 16px;
-    font-size: 0.92rem;
-    flex: 1;
-  }
-  .path li {
-    padding: 7px 0;
-    border-top: 1px solid var(--line);
-  }
-  .path .meta {
-    display: inline-block;
-    min-width: 108px;
-  }
-  .thread-card:hover h3 {
-    color: var(--orange-text);
-  }
-  .service-row {
-    display: grid;
-    grid-template-columns: 44px 160px 1fr auto;
-    gap: 24px;
-    align-items: center;
-    padding: 20px 0;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    text-decoration: none;
-  }
-  .service-row .s-title {
-    font-family: var(--serif);
-    font-size: 1.25rem;
-  }
-  .service-row:hover .s-title {
-    color: var(--orange-text);
-  }
-
-  /* Aktuell */
-  .now-grid {
-    display: grid;
-    grid-template-columns: 340px 1fr;
-    gap: 56px;
-  }
-  .now h2 {
-    margin: 12px 0 8px;
-  }
-  .now ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-  }
-  .now li {
-    padding: 14px 0 14px 26px;
-    border-top: 1px solid var(--line);
-    position: relative;
-    font-size: 1.05rem;
-  }
-  .now li:first-child {
-    border-top: 0;
-  }
-  .now li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 27px;
-    width: 12px;
-    height: 1px;
+  .cta .btn.primary {
     background: var(--orange);
+    color: #fff;
+  }
+  .wrap-wide {
+    max-width: 1480px;
+    margin: 0 auto;
+    padding: 0 28px;
+  }
+  .graph {
+    padding-bottom: 96px;
+  }
+  .graph {
+    scroll-margin-top: 72px;
+  }
+  .view-cv {
+    padding-top: 48px;
+    padding-bottom: 96px;
+  }
+  @media (max-width: 860px) {
+    .hero {
+      padding: 40px 0 28px;
+    }
+    .wrap-wide {
+      padding: 0 18px;
+    }
+    .graph {
+      padding-bottom: 64px;
+    }
   }
 
-  @media (max-width: 960px) {
-    .hero-grid,
-    .feat-grid,
-    .show,
-    .now-grid {
-      grid-template-columns: 1fr;
-      gap: 36px;
+  /* Druck: immer nur der CV */
+  @media print {
+    :global(.site-header),
+    :global(.site-footer),
+    :global(.skip),
+    .view-graph {
+      display: none !important;
     }
-    .hero-portrait {
-      max-width: 260px;
+    .view-cv {
+      display: block !important;
+      padding: 0;
+      max-width: none;
     }
-    .show.flip .show-img {
-      order: 0;
-    }
-    .facts {
-      grid-template-columns: 1fr 1fr;
-    }
-    .facts div,
-    .facts div + div {
-      padding: 20px 16px 24px 0;
-      border-left: 0;
-    }
-    .facts div:nth-child(even) {
-      padding-left: 16px;
-      border-left: 1px solid var(--line);
-    }
-    .facts div:nth-child(n + 3) {
-      border-top: 1px solid var(--line);
-    }
-    .others a,
-    .service-row {
-      grid-template-columns: 1fr;
-      gap: 4px;
+    :global(body) {
+      background: #fff !important;
     }
   }
 </style>

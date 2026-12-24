@@ -1,27 +1,35 @@
 ---
-// Ein Faden als erzählte Geschichte: Kapitel entlang einer farbigen Linie.
-import type { Thread } from '../data/site';
+// Ein Strang als erzählte Geschichte: Knoten aus graph.ts entlang einer Linie.
+import { nodesOf, type StrandKey } from '../data/graph';
 import { t, href, type Lang } from '../i18n';
 
 interface Props {
-  thread: Thread;
+  strand: StrandKey;
   lang: Lang;
 }
-const { thread, lang } = Astro.props;
+const { strand, lang } = Astro.props;
+const de = lang === 'de';
+const items = nodesOf(strand);
 ---
 
-<ol class={`story t-${thread.key}`}>
+<ol class={`story s-${strand}`}>
   {
-    thread.chapters.map((c) => (
-      <li class="reveal">
+    items.map((c) => (
+      <li class:list={['reveal', `tier-${c.tier}`, `st-${c.status}`]}>
         <span class="knot" aria-hidden="true" />
-        <p class="meta when">{t(c.when, lang)}</p>
+        <p class="meta when">
+          {t(c.period, lang)}
+          {c.status === 'goal' && <span class="goal">{de ? ' · Ziel' : ' · goal'}</span>}
+        </p>
         <h3>{t(c.title, lang)}</h3>
-        <p class="text">{t(c.text, lang)}</p>
-        {c.refs && (
+        <p class="text">{t(c.summary, lang)}</p>
+        <p class="text muted">
+          {t(c.context, lang)} {t(c.impact, lang)}
+        </p>
+        {c.artifacts.some((a) => a.href) && (
           <p class="refs">
-            {c.refs.map((r) => (
-              <a class="arrow-link" href={href(r.href, lang)}>
+            {c.artifacts.filter((a) => a.href).map((r) => (
+              <a class="arrow-link" href={r.href!.startsWith('/') ? href(r.href!, lang) : r.href}>
                 {t(r.label, lang)}
               </a>
             ))}
@@ -67,8 +75,24 @@ const { thread, lang } = Astro.props;
     background: var(--bg);
     border: 2px solid var(--c);
   }
-  li:last-child .knot {
+  .st-current .knot {
     background: var(--c);
+  }
+  .st-goal .knot {
+    border-style: dashed;
+  }
+  .st-goal h3,
+  .tier-origin h3 {
+    color: var(--muted);
+  }
+  .tier-origin h3 {
+    font-style: italic;
+  }
+  .tier-flagship h3 {
+    font-size: 1.7rem;
+  }
+  .goal {
+    color: var(--orange-text);
   }
   .when {
     margin: 0 0 6px;
@@ -78,7 +102,10 @@ const { thread, lang } = Astro.props;
     margin-bottom: 10px;
   }
   .text {
-    margin: 0;
+    margin: 0 0 6px;
+  }
+  .text.muted {
+    font-size: 0.95rem;
   }
   .refs {
     margin: 12px 0 0;

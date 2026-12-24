@@ -11,9 +11,12 @@ interface Props {
   /** Seite existiert nur auf Deutsch (Impressum, Datenschutz) */
   deOnly?: boolean;
   dark?: boolean;
+  /** Startseite: Umschalter Story Graph | Plain CV statt Navigation */
+  home?: boolean;
 }
 
-const { lang, title, description = t(site.description, lang), noindex = false, deOnly = false } = Astro.props;
+const { lang, title, description = t(site.description, lang), noindex = false, deOnly = false, home = false } = Astro.props;
+const de = lang === 'de';
 const fullTitle = title ? `${title} — ${site.name}` : t(site.title, lang);
 const allowIndexing = process.env.ALLOW_INDEXING === 'true';
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/$/, '') || '/';
@@ -53,7 +56,9 @@ const isActive = (p: string) => {
       )
     }
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#f7f7f5" />
+    <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)" />
+    <script is:inline src="/theme-init.js"></script>
     {(!allowIndexing || noindex) && <meta name="robots" content="noindex, nofollow" />}
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
@@ -69,22 +74,34 @@ const isActive = (p: string) => {
           <span class="mark" aria-hidden="true"></span>{site.name}
         </a>
         <nav aria-label="Navigation">
-          <ul>
-            {
-              nav.map((item) => (
-                <li>
-                  <a href={href(item.path, lang)} aria-current={isActive(item.path) ? 'page' : undefined}>
-                    {t(ui.nav[item.key], lang)}
-                  </a>
-                </li>
-              ))
-            }
-          </ul>
+          {
+            home ? (
+              <div class="views" role="group" aria-label={de ? 'Ansicht' : 'View'}>
+                <button type="button" data-view-btn="graph" aria-pressed="true">Story Graph</button>
+                <button type="button" data-view-btn="cv" aria-pressed="false">Plain CV</button>
+              </div>
+            ) : (
+              <ul>
+                {
+                  nav.map((item) => (
+                    <li>
+                      <a href={href(item.path, lang)} aria-current={isActive(item.path) ? 'page' : undefined}>
+                        {t(ui.nav[item.key], lang)}
+                      </a>
+                    </li>
+                  ))
+                }
+              </ul>
+            )
+          }
           <div class="lang" role="group" aria-label={t(ui.langLabel, lang)}>
             <a href={lang === 'de' ? path : otherPath} hreflang="de" lang="de" aria-current={lang === 'de' ? 'true' : undefined}>DE</a>
             <span aria-hidden="true">/</span>
             <a href={lang === 'en' ? path : otherPath} hreflang="en" lang="en" aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
           </div>
+          <button type="button" class="theme no-print" data-theme-toggle aria-label={de ? 'Hell/Dunkel umschalten' : 'Toggle light/dark'}>
+            <span aria-hidden="true"></span>
+          </button>
         </nav>
       </div>
     </header>
@@ -100,6 +117,7 @@ const isActive = (p: string) => {
           <span class="meta">{site.location} · {t(ui.updated, lang)} {site.updated}</span>
         </div>
         <ul>
+          {nav.map((item) => <li><a href={href(item.path, lang)}>{t(ui.nav[item.key], lang)}</a></li>)}
           <li><a href={`mailto:${site.email}`}>{t(ui.email, lang)}</a></li>
           <li><a href={site.github} rel="me">GitHub</a></li>
           <li><a href={site.linkedin} rel="me">LinkedIn</a></li>
@@ -110,6 +128,18 @@ const isActive = (p: string) => {
     </footer>
   </body>
 </html>
+
+<script>
+  // Theme-Umschalter (Startwert setzt public/theme-init.js)
+  const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  btn?.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {}
+  });
+</script>
 
 <style>
   .skip {
@@ -182,6 +212,52 @@ const isActive = (p: string) => {
   nav ul a[aria-current='page'] {
     color: var(--text);
     border-bottom-color: var(--orange);
+  }
+  .views {
+    display: inline-flex;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .views button {
+    font: 500 0.75rem/1 var(--mono);
+    letter-spacing: 0.02em;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .views button[aria-pressed='true'] {
+    background: var(--text);
+    color: var(--bg);
+  }
+  .views button:hover:not([aria-pressed='true']) {
+    color: var(--text);
+  }
+  .theme {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+  }
+  .theme span {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, var(--text) 50%, transparent 50%);
+    border: 1.5px solid var(--text);
+  }
+  .theme:hover {
+    border-color: var(--orange);
   }
   .lang {
     display: flex;

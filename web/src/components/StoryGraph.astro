@@ -1,0 +1,942 @@
+---
+// Life-Thread-Graph. Desktop: fünf Swimlanes mit SVG-Kantenebene.
+// Mobil: filterbare Karten-Timeline. Beide werden beim Build gerendert und
+// teilen sich Filter, Hervorhebung und Detail-Panel (Skript unten).
+// Nur öffentliche Knoten und Kanten (publicNodes / publicEdges) gelangen hierher.
+import { strands, publicNodes, publicEdges, crossStrands, strandOf, type GraphNode } from '../data/graph';
+import { t, href, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+
+// Spalten: Herkunft, belegte Jahre, Ziel
+type Slot = 'origin' | number | 'goal';
+const slotOf = (n: GraphNode): Slot => (n.status === 'goal' ? 'goal' : n.at < 2019 ? 'origin' : Math.floor(n.at));
+const years = [...new Set(publicNodes.filter((n) => typeof slotOf(n) === 'number').map((n) => slotOf(n) as number))].sort();
+const slots: Slot[] = ['origin', ...years, 'goal'];
+const slotLabel = (s: Slot) => (s === 'origin' ? (de ? 'Herkunft' : 'Origins') : s === 'goal' ? (de ? 'Ziel' : 'Goals') : String(s));
+
+const cells = strands.map((s) => ({
+  strand: s,
+  cols: slots.map((slot) => publicNodes.filter((n) => n.strand === s.key && slotOf(n) === slot)),
+}));
+
+const statusLabel = { past: '', current: de ? 'aktuell' : 'now', goal: de ? 'Ziel' : 'goal' };
+const hasCross = (id: string) => publicEdges.some((e) => e.type === 'intersection' && (e.from === id || e.to === id));
+
+// Daten fürs Skript: nur, was das Panel braucht, schon in der Seitensprache.
+const payload = {
+  lang,
+  nodes: publicNodes.map((n) => ({
+    id: n.id,
+    strand: n.strand,
+    strandLabel: t(strandOf(n.strand).short, lang),
+    title: t(n.title, lang),
+    period: t(n.period, lang),
+    status: n.status,
+    tier: n.tier,
+    summary: t(n.summary, lang),
+    context: t(n.context, lang),
+    impact: t(n.impact, lang),
+    artifacts: n.artifacts.map((a) => ({ label: t(a.label, lang), href: a.href ? (a.href.startsWith('/') ? href(a.href, lang) : a.href) : null })),
+    tags: n.tags,
+    cross: hasCross(n.id),
+  })),
+  edges: publicEdges.map((e) => ({ from: e.from, to: e.to, type: e.type, label: e.label ? t(e.label, lang) : '' })),
+  strandLabels: Object.fromEntries(strands.map((s) => [s.key, t(s.short, lang)])),
+  ui: {
+    pending: de ? 'folgt' : 'to follow',
+    none: de ? 'Noch kein Beleg verlinkt.' : 'No evidence linked yet.',
+    noLinks: de ? 'Keine verknüpften Stationen.' : 'No linked stations.',
+    goal: de ? 'Ziel' : 'goal',
+    current: de ? 'aktuell' : 'now',
+  },
+};
+const json = JSON.stringify(payload).replace(/</g, '\\u003c');
+---
+
+<div class="sg" data-sg>
+  <!-- Filter -->
+  <div class="filters no-print" role="toolbar" aria-label={de ? 'Filter' : 'Filters'}>
+    <div class="chips" role="group" aria-label={de ? 'Strang' : 'Strand'}>
+      <button type="button" data-strand="all" aria-pressed="true">{de ? 'Alle verweben' : 'Weave all'}</button>
+      {
+        strands.map((s) => (
+          <button type="button" data-strand={s.key} aria-pressed="false" class={`s-${s.key}`}>
+            <span class="sdot" aria-hidden="true" />
+            {t(s.short, lang)}
+          </button>
+        ))
+      }
+    </div>
+    <div class="toggles">
+      <label><input type="checkbox" data-opt="crossOnly" /> {de ? 'Nur Kreuzungen' : 'Crossings only'}</label>
+      <label><input type="checkbox" data-opt="goals" checked /> {de ? 'Ziele einblenden' : 'Show goals'}</label>
+      <label><input type="checkbox" data-opt="hideOrigin" /> {de ? 'Origin-Knoten ausblenden' : 'Hide origin nodes'}</label>
+    </div>
+  </div>
+
+  <!-- Desktop: Swimlanes -->
+  <div class="lanes-scroll">
+    <div class="lanes" style={`--cols:${slots.length}`} data-lanes>
+      <svg class="edges" data-edges aria-hidden="true"></svg>
+      <div class="corner"></div>
+      {slots.map((s) => <div class:list={['col-head meta', { goal: s === 'goal' }]}>{slotLabel(s)}</div>)}
+      {
+        cells.map((row) => (
+          <>
+            <div class={`lane-head s-${row.strand.key}`} data-lane={row.strand.key}>
+              <span class="sdot" aria-hidden="true" />
+              <span class="meta">{t(row.strand.label, lang)}</span>
+            </div>
+            {row.cols.map((col, i) => (
+              <div class:list={['cell', { goal: slots[i] === 'goal' }]} data-lane-cell={row.strand.key}>
+                {col.map((n) => (
+                  <button
+                    type="button"
+                    class={`node s-${n.strand} tier-${n.tier} st-${n.status}`}
+                    data-node={n.id}
+                    data-strand={n.strand}
+                    data-status={n.status}
+                    data-tier={n.tier}
+                    data-cross={hasCross(n.id) ? '1' : '0'}
+                    aria-haspopup="dialog"
+                  >
+                    <span class="n-period">{t(n.period, lang)}</span>
+                    <span class="n-title">{t(n.title, lang)}</span>
+                    {n.status !== 'past' && <span class="n-status">{statusLabel[n.status]}</span>}
+                  </button>
+                ))}
+              </div>
+            ))}
+          </>
+        ))
+      }
+    </div>
+  </div>
+
+  <!-- Mobil: Karten-Timeline -->
+  <ol class="cards">
+    {
+      publicNodes.map((n) => {
+        const cs = crossStrands(n.id);
+        return (
+          <li>
+            <button
+              type="button"
+              class={`card s-${n.strand} tier-${n.tier} st-${n.status}`}
+              data-node={n.id}
+              data-strand={n.strand}
+              data-status={n.status}
+              data-tier={n.tier}
+              data-cross={cs.length ? '1' : '0'}
+              aria-haspopup="dialog"
+            >
+              <span class="c-meta">
+                <span class="sdot" aria-hidden="true" />
+                <span>{t(strandOf(n.strand).short, lang)}</span>
+                <span>·</span>
+                <span>{t(n.period, lang)}</span>
+                {n.status !== 'past' && <span class="n-status">{statusLabel[n.status]}</span>}
+              </span>
+              <span class="n-title">{t(n.title, lang)}</span>
+              <span class="c-sum">{t(n.summary, lang)}</span>
+              {cs.length > 0 && (
+                <span class="badge">
+                  {de ? 'Verbindet: ' : 'Connects: '}
+                  {[n.strand, ...cs].map((k) => t(strandOf(k).short, lang)).join(' × ')}
+                </span>
+              )}
+            </button>
+          </li>
+        );
+      })
+    }
+  </ol>
+
+  <!-- Detail-Panel -->
+  <div class="scrim" data-scrim hidden></div>
+  <aside class="drawer" data-drawer role="dialog" aria-modal="false" aria-labelledby="drawer-title" hidden>
+    <div class="d-head">
+      <p class="meta d-meta"><span class="sdot" aria-hidden="true" data-d-dot></span><span data-d-meta></span></p>
+      <button type="button" class="d-close" data-close aria-label={de ? 'Schließen' : 'Close'}>×</button>
+    </div>
+    <h2 id="drawer-title" tabindex="-1" data-d-title></h2>
+    <p class="d-summary" data-d-summary></p>
+    <section>
+      <h3 class="kicker">{de ? 'Kontext' : 'Context'}</h3>
+      <p data-d-context></p>
+    </section>
+    <section>
+      <h3 class="kicker">{de ? 'Hebel & Beitrag' : 'Leverage & contribution'}</h3>
+      <p data-d-impact></p>
+    </section>
+    <section>
+      <h3 class="kicker">{de ? 'Artefakt / Beleg' : 'Artefact / evidence'}</h3>
+      <ul class="d-artifacts" data-d-artifacts></ul>
+    </section>
+    <section>
+      <h3 class="kicker">{de ? 'Verknüpfte Stationen' : 'Linked stations'}</h3>
+      <ul class="d-links" data-d-links></ul>
+    </section>
+    <ul class="tags d-tags" data-d-tags></ul>
+  </aside>
+
+  <script is:inline type="application/json" data-graph set:html={json} />
+</div>
+
+<script>
+  type N = {
+    id: string;
+    strand: string;
+    strandLabel: string;
+    title: string;
+    period: string;
+    status: 'past' | 'current' | 'goal';
+    tier: string;
+    summary: string;
+    context: string;
+    impact: string;
+    artifacts: { label: string; href: string | null }[];
+    tags: string[];
+    cross: boolean;
+  };
+  type E = { from: string; to: string; type: 'progression' | 'intersection'; label: string };
+
+  const root = document.querySelector<HTMLElement>('[data-sg]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const data = JSON.parse(root.querySelector('[data-graph]')!.textContent!) as {
+      nodes: N[];
+      edges: E[];
+      strandLabels: Record<string, string>;
+      ui: { pending: string; none: string; noLinks: string; goal: string; current: string };
+    };
+    const byId = new Map(data.nodes.map((n) => [n.id, n]));
+    const lanes = root.querySelector<HTMLElement>('[data-lanes]')!;
+    const svg = root.querySelector<SVGSVGElement>('[data-edges]')!;
+    const drawer = root.querySelector<HTMLElement>('[data-drawer]')!;
+    const scrim = root.querySelector<HTMLElement>('[data-scrim]')!;
+    const els = (id: string) => root.querySelectorAll<HTMLElement>(`[data-node="${id}"]`);
+    const laneNode = (id: string) => lanes.querySelector<HTMLElement>(`[data-node="${id}"]`);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const state = { strand: 'all', crossOnly: false, goals: true, hideOrigin: false };
+    let selected: string | null = null;
+    let returnFocus: HTMLElement | null = null;
+
+    // --- Nachbarschaft ------------------------------------------------------
+    const prev = new Map<string, string[]>();
+    const next = new Map<string, string[]>();
+    const cross = new Map<string, string[]>();
+    const push = (m: Map<string, string[]>, k: string, v: string) => m.set(k, [...(m.get(k) ?? []), v]);
+    for (const e of data.edges) {
+      if (e.type === 'progression') {
+        push(next, e.from, e.to);
+        push(prev, e.to, e.from);
+      } else {
+        push(cross, e.from, e.to);
+        push(cross, e.to, e.from);
+      }
+    }
+    // Pfad: Vorgänger- und Nachfolgerkette im Strang, plus direkte Kreuzungen
+    const pathOf = (id: string) => {
+      const set = new Set([id]);
+      const walk = (m: Map<string, string[]>, from: string) => {
+        for (const n of m.get(from) ?? []) if (!set.has(n)) (set.add(n), walk(m, n));
+      };
+      walk(prev, id);
+      walk(next, id);
+      for (const c of cross.get(id) ?? []) set.add(c);
+      return set;
+    };
+
+    // --- Sichtbarkeit -------------------------------------------------------
+    const visible = (n: N) =>
+      (state.goals || n.status !== 'goal') && !(state.hideOrigin && n.tier === 'origin') && !(state.crossOnly && !n.cross);
+    const inFocus = (n: N) => {
+      if (state.strand === 'all' || n.strand === state.strand) return true;
+      return (cross.get(n.id) ?? []).some((c) => byId.get(c)!.strand === state.strand);
+    };
+
+    function applyFilters() {
+      for (const n of data.nodes) {
+        els(n.id).forEach((el) => {
+          el.hidden = !visible(n);
+          el.closest('li')?.toggleAttribute('hidden', !visible(n) || !inFocus(n));
+          el.classList.toggle('is-muted', !inFocus(n));
+        });
+      }
+      root.querySelectorAll<HTMLElement>('[data-lane]').forEach((h) => {
+        h.classList.toggle('is-muted', state.strand !== 'all' && h.dataset.lane !== state.strand);
+      });
+      draw();
+    }
+
+    // --- Kanten zeichnen ----------------------------------------------------
+    const NS = 'http://www.w3.org/2000/svg';
+    function draw() {
+      const box = lanes.getBoundingClientRect();
+      if (!box.width) return;
+      svg.setAttribute('width', String(lanes.scrollWidth));
+      svg.setAttribute('height', String(lanes.scrollHeight));
+      svg.replaceChildren();
+      for (const e of data.edges) {
+        const a = laneNode(e.from);
+        const b = laneNode(e.to);
+        if (!a || !b || a.hidden || b.hidden) continue;
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        const ax = ra.left - box.left;
+        const ay = ra.top - box.top;
+        const bx = rb.left - box.left;
+        const by = rb.top - box.top;
+        let d: string;
+        let mx: number;
+        let my: number;
+        if (bx >= ax + ra.width - 2) {
+          // nach rechts
+          const x1 = ax + ra.width;
+          const y1 = ay + ra.height / 2;
+          const x2 = bx;
+          const y2 = by + rb.height / 2;
+          const k = Math.max(24, (x2 - x1) / 2);
+          d = `M${x1},${y1} C${x1 + k},${y1} ${x2 - k},${y2} ${x2},${y2}`;
+          mx = (x1 + x2) / 2;
+          my = (y1 + y2) / 2;
+        } else {
+          // gleiche Spalte: senkrecht
+          const down = by > ay;
+          const x1 = ax + ra.width / 2;
+          const y1 = down ? ay + ra.height : ay;
+          const x2 = bx + rb.width / 2;
+          const y2 = down ? by : by + rb.height;
+          const k = Math.max(16, Math.abs(y2 - y1) / 2) * (down ? 1 : -1);
+          d = `M${x1},${y1} C${x1},${y1 + k} ${x2},${y2 - k} ${x2},${y2}`;
+          mx = (x1 + x2) / 2;
+          my = (y1 + y2) / 2;
+        }
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('class', `edge ${e.type}`);
+        g.dataset.from = e.from;
+        g.dataset.to = e.to;
+        const muted = a.classList.contains('is-muted') && b.classList.contains('is-muted');
+        if (muted) g.classList.add('is-muted');
+        const p = document.createElementNS(NS, 'path');
+        p.setAttribute('d', d);
+        g.append(p);
+        if (e.label) {
+          const tx = document.createElementNS(NS, 'text');
+          tx.setAttribute('x', String(mx));
+          tx.setAttribute('y', String(my - 6));
+          tx.setAttribute('text-anchor', 'middle');
+          tx.textContent = e.label;
+          g.append(tx);
+        }
+        svg.append(g);
+      }
+      if (hoverId || selected) highlight(hoverId ?? selected);
+    }
+
+    // --- Hervorhebung -------------------------------------------------------
+    let hoverId: string | null = null;
+    function highlight(id: string | null) {
+      root.classList.toggle('has-focus', !!id);
+      const set = id ? pathOf(id) : null;
+      root.querySelectorAll<HTMLElement>('[data-node]').forEach((el) => el.classList.toggle('is-lit', !!set?.has(el.dataset.node!)));
+      svg.querySelectorAll<SVGGElement>('.edge').forEach((g) => {
+        const on = !!set && set.has(g.dataset.from!) && set.has(g.dataset.to!) && (g.dataset.from === id || g.dataset.to === id || g.classList.contains('progression'));
+        g.classList.toggle('is-lit', on);
+      });
+    }
+    root.querySelectorAll<HTMLElement>('.lanes [data-node]').forEach((el) => {
+      const on = () => ((hoverId = el.dataset.node!), highlight(hoverId));
+      const off = () => ((hoverId = null), highlight(selected));
+      el.addEventListener('pointerenter', on);
+      el.addEventListener('pointerleave', off);
+      el.addEventListener('focus', on);
+      el.addEventListener('blur', off);
+    });
+
+    // --- Detail-Panel -------------------------------------------------------
+    const q = <T extends HTMLElement>(s: string) => drawer.querySelector<T>(s)!;
+    function open(id: string, focusFrom?: HTMLElement) {
+      const n = byId.get(id);
+      if (!n) return;
+      selected = id;
+      if (focusFrom) returnFocus = focusFrom;
+      drawer.className = `drawer s-${n.strand}`;
+      const st = n.status === 'goal' ? data.ui.goal : n.status === 'current' ? data.ui.current : '';
+      q('[data-d-meta]').textContent = [n.strandLabel, n.period, st].filter(Boolean).join(' · ');
+      q('[data-d-title]').textContent = n.title;
+      q('[data-d-summary]').textContent = n.summary;
+      q('[data-d-context]').textContent = n.context;
+      q('[data-d-impact]').textContent = n.impact;
+
+      const arts = q('[data-d-artifacts]');
+      arts.replaceChildren();
+      if (!n.artifacts.length) arts.append(li(data.ui.none, 'muted'));
+      for (const a of n.artifacts) {
+        if (a.href) {
+          const l = document.createElement('a');
+          l.className = 'arrow-link';
+          l.href = a.href;
+          l.textContent = a.label;
+          if (/^https?:/.test(a.href)) l.rel = 'noopener';
+          arts.append(li(l));
+        } else arts.append(li(`${a.label} (${data.ui.pending})`, 'muted'));
+      }
+
+      const links = q('[data-d-links]');
+      links.replaceChildren();
+      const rel = [
+        ...(prev.get(id) ?? []).map((x) => ({ x, k: '←' })),
+        ...(next.get(id) ?? []).map((x) => ({ x, k: '→' })),
+        ...(cross.get(id) ?? []).map((x) => ({ x, k: '×' })),
+      ];
+      if (!rel.length) links.append(li(data.ui.noLinks, 'muted'));
+      for (const { x, k } of rel) {
+        const o = byId.get(x)!;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `jump s-${o.strand}`;
+        b.dataset.jump = x;
+        b.innerHTML = '<span class="sdot" aria-hidden="true"></span>';
+        const s = document.createElement('span');
+        s.textContent = `${k} ${o.title}`;
+        const m = document.createElement('span');
+        m.className = 'meta';
+        m.textContent = `${o.strandLabel} · ${o.period}`;
+        b.append(s, m);
+        links.append(li(b));
+      }
+
+      const tags = q('[data-d-tags]');
+      tags.replaceChildren(...n.tags.map((tg) => li(tg)));
+
+      drawer.hidden = false;
+      scrim.hidden = false;
+      requestAnimationFrame(() => root.classList.add('drawer-open'));
+      highlight(id);
+      q('[data-d-title]').focus({ preventScroll: true });
+    }
+    function close() {
+      if (drawer.hidden) return;
+      root.classList.remove('drawer-open');
+      selected = null;
+      highlight(hoverId);
+      const done = () => {
+        drawer.hidden = true;
+        scrim.hidden = true;
+      };
+      if (reduce) done();
+      else setTimeout(done, 220);
+      returnFocus?.focus({ preventScroll: true });
+    }
+    function li(content: string | Node, cls?: string) {
+      const el = document.createElement('li');
+      if (cls) el.className = cls;
+      el.append(content);
+      return el;
+    }
+
+    root.addEventListener('click', (ev) => {
+      const target = ev.target as HTMLElement;
+      const jump = target.closest<HTMLElement>('[data-jump]');
+      if (jump) {
+        const id = jump.dataset.jump!;
+        const el = [...els(id)].find((x) => x.offsetParent !== null);
+        el?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
+        open(id, el);
+        return;
+      }
+      const node = target.closest<HTMLElement>('[data-node]');
+      if (node && !drawer.contains(node)) open(node.dataset.node!, node);
+      if (target.closest('[data-close]') || target === scrim) close();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') close();
+    });
+
+    // --- Filter -------------------------------------------------------------
+    root.querySelectorAll<HTMLButtonElement>('[data-strand]').forEach((b) => {
+      if (!b.closest('.chips')) return;
+      b.addEventListener('click', () => {
+        state.strand = b.dataset.strand!;
+        root.querySelectorAll<HTMLButtonElement>('.chips [data-strand]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        applyFilters();
+      });
+    });
+    root.querySelectorAll<HTMLInputElement>('[data-opt]').forEach((i) => {
+      i.addEventListener('change', () => {
+        (state as Record<string, unknown>)[i.dataset.opt!] = i.checked;
+        applyFilters();
+      });
+    });
+
+    // --- Nachzeichnen -------------------------------------------------------
+    let raf = 0;
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(draw);
+    };
+    new ResizeObserver(schedule).observe(lanes);
+    document.fonts?.ready.then(schedule);
+    applyFilters();
+  }
+</script>
+
+<style>
+  .sg {
+    position: relative;
+  }
+
+  /* Filter */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 14px 24px;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 1px solid var(--text);
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 28px;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chips button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font: 500 0.75rem/1 var(--mono);
+    padding: 8px 11px;
+    border: 1px solid var(--line-strong);
+    border-radius: 2px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .chips button:hover {
+    color: var(--text);
+  }
+  .chips button[aria-pressed='true'] {
+    border-color: var(--orange);
+    color: var(--text);
+    background: var(--orange-wash);
+  }
+  .toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    font: 0.75rem/1.2 var(--mono);
+    color: var(--muted);
+  }
+  .toggles label {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    cursor: pointer;
+  }
+  .toggles input {
+    accent-color: var(--orange);
+    margin: 0;
+  }
+
+  /* Swimlanes */
+  .lanes-scroll {
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+  .lanes {
+    position: relative;
+    display: grid;
+    grid-template-columns: 140px repeat(var(--cols), minmax(118px, 1fr));
+    min-width: calc(140px + var(--cols) * 132px);
+    column-gap: 14px;
+  }
+  .edges {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 0;
+  }
+  .corner,
+  .col-head {
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .col-head.goal {
+    color: var(--orange-text);
+  }
+  .lane-head {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 18px 0;
+    border-bottom: 1px solid var(--line);
+    transition: opacity 0.2s;
+  }
+  .lane-head .meta {
+    color: var(--text);
+    line-height: 1.35;
+  }
+  .lane-head .sdot {
+    margin-top: 5px;
+  }
+  .cell {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    z-index: 1;
+  }
+  .cell.goal {
+    background: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--line) 50%, transparent) 6px 7px);
+  }
+
+  .node {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    text-align: left;
+    width: 100%;
+    padding: 9px 10px 10px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: var(--paper);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+    transition: opacity 0.2s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+  }
+  .node::before {
+    content: '';
+    position: absolute;
+    left: -1px;
+    top: 8px;
+    bottom: 8px;
+    width: 2px;
+    background: var(--c);
+  }
+  .node:hover,
+  .node:focus-visible {
+    border-color: var(--orange);
+  }
+  .node:focus-visible {
+    outline: 2px solid var(--orange);
+    outline-offset: 2px;
+  }
+  .n-period {
+    font: 0.68rem/1.2 var(--mono);
+    color: var(--muted);
+  }
+  .n-title {
+    font-size: 0.84rem;
+    line-height: 1.3;
+    font-weight: 500;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+  .n-status {
+    align-self: flex-start;
+    margin-top: 3px;
+    font: 600 0.6rem/1 var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--orange-text);
+  }
+  /* Gewichtung */
+  .tier-origin {
+    background: transparent;
+    border-style: dotted;
+    border-color: var(--line-strong);
+  }
+  .tier-origin .n-title {
+    font-weight: 400;
+    color: var(--muted);
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 0.86rem;
+  }
+  .tier-origin::before {
+    opacity: 0.4;
+  }
+  .tier-flagship {
+    border-color: var(--text);
+  }
+  .tier-flagship .n-title {
+    font-family: var(--serif);
+    font-size: 1.02rem;
+    font-weight: 450;
+  }
+  .st-goal {
+    border-style: dashed;
+    background: transparent;
+  }
+
+  /* Filterzustände */
+  .is-muted {
+    opacity: 0.22;
+  }
+  .has-focus .lanes .node:not(.is-lit) {
+    opacity: 0.28;
+  }
+  .lanes .node.is-lit {
+    border-color: var(--orange);
+  }
+
+  /* Kanten */
+  .edges :global(.edge path) {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1.4;
+    transition: stroke 0.2s, opacity 0.2s;
+  }
+  .edges :global(.edge.intersection path) {
+    stroke: var(--orange);
+    stroke-dasharray: 4 4;
+    opacity: 0.7;
+  }
+  .edges :global(.edge text) {
+    font: 10.5px var(--mono);
+    fill: var(--orange-text);
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 4px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .edges :global(.edge.is-muted) {
+    opacity: 0.2;
+  }
+  .has-focus .edges :global(.edge:not(.is-lit)) {
+    opacity: 0.15;
+  }
+  .edges :global(.edge.is-lit path) {
+    stroke: var(--orange);
+    stroke-width: 2;
+    opacity: 1;
+  }
+  .edges :global(.edge.is-lit text) {
+    opacity: 1;
+  }
+
+  /* Mobil: Karten */
+  .cards {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 14px;
+    border-left: 1px solid var(--line-strong);
+  }
+  .cards li {
+    margin: 0 0 12px;
+  }
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    text-align: left;
+    padding: 14px 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--paper);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    left: -20px;
+    top: 19px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--c);
+    border: 2px solid var(--bg);
+  }
+  .card .n-title {
+    font-size: 1.05rem;
+  }
+  .card.tier-flagship .n-title {
+    font-size: 1.2rem;
+  }
+  .c-meta {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+    font: 0.7rem/1.2 var(--mono);
+    color: var(--muted);
+  }
+  .c-meta .n-status {
+    margin: 0 0 0 4px;
+  }
+  .c-sum {
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .badge {
+    align-self: flex-start;
+    font: 0.68rem/1.2 var(--mono);
+    color: var(--orange-text);
+    border: 1px solid color-mix(in srgb, var(--orange) 45%, transparent);
+    padding: 3px 7px;
+    border-radius: 2px;
+  }
+
+  /* Detail-Panel */
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, var(--ink) 30%, transparent);
+    z-index: 40;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(440px, 100vw);
+    z-index: 50;
+    overflow-y: auto;
+    padding: 24px 28px 40px;
+    background: var(--paper);
+    border-left: 1px solid var(--line-strong);
+    transform: translateX(100%);
+    transition: transform 0.22s ease;
+  }
+  .drawer-open .drawer {
+    transform: none;
+  }
+  .drawer-open .scrim {
+    opacity: 1;
+  }
+  .d-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .d-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0;
+  }
+  .d-close {
+    width: 34px;
+    height: 34px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    font-size: 1.3rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .d-close:hover {
+    border-color: var(--orange);
+  }
+  .drawer h2 {
+    font-size: 1.8rem;
+    outline: none;
+  }
+  .d-summary {
+    margin: 14px 0 8px;
+    font-family: var(--serif);
+    font-size: 1.12rem;
+    line-height: 1.45;
+  }
+  .drawer section {
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+  }
+  .drawer section h3 {
+    margin-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+  }
+  .drawer section p {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+  .d-artifacts,
+  .d-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.92rem;
+  }
+  .d-artifacts :global(li) {
+    margin: 4px 0;
+  }
+  .d-links :global(.jump) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 8px;
+    align-items: baseline;
+    width: 100%;
+    text-align: left;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+  }
+  .d-links :global(.jump .meta) {
+    grid-column: 2;
+    font-size: 0.68rem;
+  }
+  .d-links :global(.jump:hover) {
+    color: var(--orange-text);
+  }
+  .d-tags {
+    margin-top: 16px;
+  }
+
+  @media (max-width: 860px) {
+    .lanes-scroll {
+      display: none;
+    }
+    .cards {
+      display: block;
+    }
+    .drawer {
+      top: auto;
+      left: 0;
+      width: 100%;
+      max-height: 82vh;
+      border-left: 0;
+      border-top: 1px solid var(--line-strong);
+      border-radius: 10px 10px 0 0;
+      transform: translateY(100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .drawer,
+    .scrim {
+      transition: none;
+    }
+  }
+</style>

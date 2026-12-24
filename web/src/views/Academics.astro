@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
 import Timeline from '../components/Timeline.astro';
-import { education, scholarships, research, awards, skills, upcomingAcademic } from '../data/site';
+import Story from '../components/Story.astro';
+import { thread, education, scholarships, research, awards, skills, upcomingAcademic } from '../data/site';
 import { t, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -11,10 +12,10 @@ interface Props {
 const { lang } = Astro.props;
 const de = lang === 'de';
 const sections = [
-  { kicker: '01', title: de ? 'Studium' : 'Studies', entries: education },
-  { kicker: '02', title: de ? 'Forschung & Programme' : 'Research & programmes', entries: research },
-  { kicker: '03', title: de ? 'Förderung' : 'Scholarships', entries: scholarships },
-  { kicker: '04', title: de ? 'Auszeichnungen' : 'Awards', entries: awards },
+  { kicker: '02', title: de ? 'Studium' : 'Studies', entries: education },
+  { kicker: '03', title: de ? 'Forschung & Programme' : 'Research & programmes', entries: research },
+  { kicker: '04', title: de ? 'Förderung' : 'Scholarships', entries: scholarships },
+  { kicker: '05', title: de ? 'Auszeichnungen' : 'Awards', entries: awards },
 ];
 ---
 
@@ -30,6 +31,15 @@ const sections = [
   </PageHead>
 
   <div class="wrap">
+    <section class="part">
+      <h2>
+        <span class="num">01 /</span>
+        {de ? 'Der Faden' : 'The thread'}
+        <span class="question">{t(thread('science').question, lang)}</span>
+      </h2>
+      <Story thread={thread('science')} lang={lang} />
+    </section>
+
     {
       sections.map((s) => (
         <section class="part">
@@ -38,7 +48,7 @@ const sections = [
             {s.title}
           </h2>
           <Timeline entries={s.entries} lang={lang} />
-          {s.kicker === '02' && upcomingAcademic.length > 0 && (
+          {s.kicker === '03' && upcomingAcademic.length > 0 && (
             <ul class="upcoming">
               {upcomingAcademic.map((u) => (
                 <li>
@@ -52,7 +62,7 @@ const sections = [
     }
 
     <section class="part">
-      <h2><span class="num">05 /</span>{de ? 'Werkzeuge & Sprachen' : 'Tools & languages'}</h2>
+      <h2><span class="num">06 /</span>{de ? 'Werkzeuge & Sprachen' : 'Tools & languages'}</h2>
       <div class="grid-3 skills">
         {
           skills.map((s) => (
@@ -85,6 +95,13 @@ const sections = [
   .part h2 .num {
     display: block;
     margin-bottom: 10px;
+  }
+  .question {
+    display: block;
+    margin-top: 14px;
+    font-size: 1.05rem;
+    font-style: italic;
+    color: var(--muted);
   }
   .skills ul {
     list-style: none;

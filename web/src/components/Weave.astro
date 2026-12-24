@@ -1,0 +1,304 @@
+---
+// Der Teppich: alle Fäden auf einer Zeitachse. Sie beginnen unterschiedlich früh,
+// laufen zur Gegenwart hin zusammen und kreuzen sich dort, wo eine Arbeit mehrere
+// Felder verbindet. Reines SVG, beim Build gerechnet; Details über <title>.
+import { threads, crossings, type ThreadKey } from '../data/site';
+import { t, href, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+
+const W = 1100;
+const H = 340;
+const m = { top: 64, right: 84, bottom: 44, left: 128 };
+const iw = W - m.left - m.right;
+
+// Zeitachse gestaucht: Kindheit bis 2018 schmal, ab 2019 dicht.
+const stops: [number, number][] = [
+  [2012, 0],
+  [2018, 0.12],
+  [2027, 1],
+];
+const x = (yr: number) => {
+  for (let i = 1; i < stops.length; i++) {
+    const [y0, p0] = stops[i - 1];
+    const [y1, p1] = stops[i];
+    if (yr <= y1) return m.left + (p0 + ((yr - y0) / (y1 - y0)) * (p1 - p0)) * iw;
+  }
+  return m.left + iw;
+};
+
+const order: ThreadKey[] = ['science', 'economy', 'policy', 'service'];
+const gap = 58;
+const center = m.top + (gap * (order.length - 1)) / 2;
+const lane = (k: ThreadKey) => m.top + order.indexOf(k) * gap;
+
+// Fadenverlauf: Bahnen rücken zur Gegenwart hin zusammen, dazu eine leichte Welle.
+const y = (k: ThreadKey, px: number) => {
+  const p = Math.max(0, (px - m.left) / iw);
+  const squeeze = 1 - 0.42 * p * p;
+  const i = order.indexOf(k);
+  return center + (lane(k) - center) * squeeze + 2.4 * Math.sin(px / 13 + i * 1.7);
+};
+const path = (k: ThreadKey, from: number, to: number) => {
+  const pts: string[] = [];
+  for (let px = from; px < to; px += 5) pts.push(`${px.toFixed(1)},${y(k, px).toFixed(1)}`);
+  pts.push(`${to.toFixed(1)},${y(k, to).toFixed(1)}`);
+  return 'M' + pts.join(' L');
+};
+
+const end = x(2027);
+const lines = order.map((k) => {
+  const th = threads.find((t) => t.key === k)!;
+  const start = x(th.chapters[0].at);
+  return { k, th, start };
+});
+const started = (k: ThreadKey, px: number) => lines.find((l) => l.k === k)!.start <= px + 0.5;
+
+const weft = crossings.map((c, ci) => {
+  const cx = x(c.at);
+  const present = order.filter((k) => started(k, cx));
+  const ys = present.map((k) => y(k, cx));
+  return {
+    c,
+    cx,
+    top: Math.min(...ys) - 16,
+    bottom: Math.max(...ys) + 16,
+    // abwechselnd über und unter den Fäden, wie beim Weben
+    under: present.filter((k, i) => (i + ci) % 2 === 1 && !c.threads.includes(k)),
+    knots: c.threads.map((k) => ({ k, y: y(k, cx) })),
+    labelY: ci % 2 === 0 ? m.top - 40 : m.top - 22,
+  };
+});
+
+// Kapitelpunkte, ohne die, die schon als Knoten einer Kreuzung erscheinen.
+const isKnot = (k: ThreadKey, at: number) => crossings.some((c) => c.threads.includes(k) && Math.abs(c.at - at) < 0.1);
+const dots = lines.flatMap(({ k, th }) => {
+  let lastLabel = -Infinity;
+  return th.chapters
+    .filter((c) => !isKnot(k, c.at))
+    .map((c) => {
+      const cx = x(c.at);
+      const label = cx - lastLabel > 96 && !crossings.some((cr) => Math.abs(x(cr.at) - cx) < 40);
+      if (label) lastLabel = cx;
+      return { k, cx, cy: y(k, cx), c, label };
+    });
+});
+
+const ticks = [
+  { at: 2013, label: de ? 'Kindheit' : 'Childhood' },
+  { at: 2019, label: '2019' },
+  { at: 2020, label: '2020' },
+  { at: 2022, label: '2022' },
+  { at: 2024, label: '2024' },
+  { at: 2026, label: '2026' },
+];
+const segment = (k: ThreadKey, cx: number) => path(k, cx - 7, cx + 7);
+---
+
+<div class="weave-scroll">
+  <svg class="weave" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="weave-title weave-desc">
+    <title id="weave-title">{de ? 'Die Fäden im Zeitverlauf' : 'The threads over time'}</title>
+    <desc id="weave-desc">
+      {
+        de
+          ? 'Wissenschaft und Engagement beginnen in der Kindheit, Wirtschaft 2023, Politik 2025. Sie kreuzen sich beim SpotSystem, im Studium und in der Analyse zur Energiearmut.'
+          : 'Science and service begin in childhood, economics in 2023, policy in 2025. They cross in the SpotSystem, at university and in the energy-poverty analysis.'
+      }
+    </desc>
+    <defs>
+      <pattern id="loom" width="9" height="9" patternUnits="userSpaceOnUse">
+        <path d="M0 0V9" class="loom-line" />
+      </pattern>
+      <linearGradient id="loom-fade" x1="0" x2="1">
+        <stop offset="0" stop-color="#fff" stop-opacity="0" />
+        <stop offset="0.5" stop-color="#fff" stop-opacity="1" />
+        <stop offset="1" stop-color="#fff" stop-opacity="0.2" />
+      </linearGradient>
+      <mask id="loom-mask"><rect x={m.left} y={m.top - 24} width={iw} height={gap * 3 + 48} fill="url(#loom-fade)" /></mask>
+    </defs>
+
+    <rect x={m.left} y={m.top - 24} width={iw} height={gap * 3 + 48} fill="url(#loom)" mask="url(#loom-mask)" />
+
+    <!-- Zeitachse -->
+    <line class="axis" x1={m.left} x2={end} y1={H - m.bottom + 12} y2={H - m.bottom + 12} />
+    {
+      ticks.map((tk) => (
+        <g>
+          <line class="axis" x1={x(tk.at)} x2={x(tk.at)} y1={H - m.bottom + 8} y2={H - m.bottom + 16} />
+          <text class="tick" x={x(tk.at)} y={H - m.bottom + 34} text-anchor="middle">
+            {tk.label}
+          </text>
+        </g>
+      ))
+    }
+    <text class="tick now" x={end + 12} y={center + 4}>{de ? 'heute' : 'today'}</text>
+
+    <!-- Fäden -->
+    {
+      lines.map(({ k, th, start }) => (
+        <g class={`t-${k}`}>
+          <text class="name" x={m.left - 18} y={lane(k) + 5} text-anchor="end">
+            {t(th.title, lang)}
+          </text>
+          {start - m.left > 30 && <path class="before" d={path(k, m.left - 8, start - 6)} />}
+          <path class="thread" d={path(k, start, end)} />
+        </g>
+      ))
+    }
+
+    <!-- Kreuzungen: der Schuss läuft quer durch alle Fäden -->
+    {
+      weft.map((w) => (
+        <a href={href(w.c.href, lang)} class="crossing">
+          <line class="halo" x1={w.cx} x2={w.cx} y1={w.top} y2={w.bottom} />
+          <line class="weft" x1={w.cx} x2={w.cx} y1={w.top} y2={w.bottom} />
+          {w.under.map((k) => (
+            <g class={`t-${k}`}>
+              <path class="seg-halo" d={segment(k, w.cx)} />
+              <path class="seg" d={segment(k, w.cx)} />
+            </g>
+          ))}
+          {w.knots.map((kn) => (
+            <circle class={`knot t-${kn.k}`} cx={w.cx} cy={kn.y} r="6" />
+          ))}
+          <line class="lead" x1={w.cx} x2={w.cx} y1={w.labelY + 6} y2={w.top} />
+          <text class="cross-label" x={w.cx} y={w.labelY} text-anchor="middle">
+            {t(w.c.label, lang)}
+          </text>
+          <title>{t(w.c.label, lang)}</title>
+        </a>
+      ))
+    }
+
+    <!-- Kapitel -->
+    {
+      dots.map((d) => (
+        <g class={`t-${d.k}`}>
+          <circle class="dot" cx={d.cx} cy={d.cy} r="4.5">
+            <title>{`${t(d.c.when, lang)}: ${t(d.c.title, lang)}`}</title>
+          </circle>
+          {d.label && (
+            <text class="dot-label" x={d.cx} y={d.cy + 22} text-anchor="middle">
+              {t(d.c.short, lang)}
+            </text>
+          )}
+        </g>
+      ))
+    }
+  </svg>
+</div>
+
+<style>
+  .weave-scroll {
+    overflow-x: auto;
+    margin: 0 -8px;
+    padding: 0 8px;
+  }
+  .weave {
+    display: block;
+    width: 100%;
+    min-width: 760px;
+    height: auto;
+  }
+  .loom-line {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+  .axis {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+  }
+  .tick {
+    font-family: var(--mono);
+    font-size: 11px;
+    fill: var(--muted);
+  }
+  .tick.now {
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  .name {
+    font-family: var(--serif);
+    font-size: 17px;
+    fill: var(--c);
+  }
+  .before {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 1.5;
+    stroke-dasharray: 1 5;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+  .thread,
+  .seg {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .seg {
+    stroke-linecap: butt;
+  }
+  .seg-halo {
+    fill: none;
+    stroke: var(--bg);
+    stroke-width: 8;
+  }
+  .halo {
+    stroke: var(--bg);
+    stroke-width: 7;
+  }
+  .weft {
+    stroke: var(--text);
+    stroke-width: 2;
+    stroke-linecap: round;
+    transition: stroke 0.15s;
+  }
+  .lead {
+    stroke: var(--line-strong);
+    stroke-width: 1;
+    stroke-dasharray: 2 3;
+  }
+  .knot {
+    fill: var(--c);
+    stroke: var(--bg);
+    stroke-width: 2.5;
+  }
+  .cross-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    fill: var(--text);
+    transition: fill 0.15s;
+  }
+  .crossing:hover .weft {
+    stroke: var(--orange);
+  }
+  .crossing:hover .cross-label {
+    fill: var(--orange-text);
+  }
+  .crossing:focus-visible {
+    outline: none;
+  }
+  .crossing:focus-visible .cross-label {
+    fill: var(--orange-text);
+    text-decoration: underline;
+  }
+  .dot {
+    fill: var(--bg);
+    stroke: var(--c);
+    stroke-width: 2.2;
+  }
+  .dot-label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    fill: var(--muted);
+  }
+</style>

@@ -24,6 +24,7 @@ const otherPath = deOnly ? href('/', otherLang) : switchPath(path, otherLang);
 const nav: { key: keyof typeof ui.nav; path: string }[] = [
   { key: 'projects', path: '/projects' },
   { key: 'academics', path: '/academics' },
+  { key: 'economics', path: '/economics' },
   { key: 'policy', path: '/policy' },
   ...(flags.ventures ? [{ key: 'ventures' as const, path: '/ventures' }] : []),
   ...(flags.books ? [{ key: 'books' as const, path: '/books' }] : []),

@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Story from '../components/Story.astro';
+import EnergyChart from '../components/EnergyChart.astro';
+import { thread, projects } from '../data/site';
+import { t, href, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const de = lang === 'de';
+const economy = thread('economy');
+const energy = projects.find((p) => p.slug === 'energy-poverty')!;
+---
+
+<Base lang={lang} title={t(ui.nav.economics, lang)} description={de ? 'Wirtschaft: Norbert-Akademie, VWL im Nebenfach und die Analyse zur Energiearmut.' : 'Economics: Norbert Academy, an economics minor and the energy-poverty analysis.'}>
+  <PageHead kicker={de ? 'Wirtschaft' : 'Economics'} title={de ? 'Wer bezahlt?' : 'Who pays?'}>
+    <p>
+      {
+        de
+          ? 'Hinter fast jeder technischen Frage steht eine wirtschaftliche: Was kostet es, wer trägt es, was hätte man stattdessen tun können? Dieser Faden führt vom Vokabular über die Modelle zu einer Anwendung mit echten Daten.'
+          : 'Almost every technical question hides an economic one: what does it cost, who bears it, what else could the money have done? This thread runs from the vocabulary through the models to an application with real data.'
+      }
+    </p>
+  </PageHead>
+
+  <div class="wrap">
+    <section class="part">
+      <h2>
+        <span class="num">01 /</span>
+        {de ? 'Der Faden' : 'The thread'}
+        <span class="question">{t(economy.question, lang)}</span>
+      </h2>
+      <Story thread={economy} lang={lang} />
+    </section>
+
+    <section class="part">
+      <h2>
+        <span class="num">02 /</span>
+        {de ? 'Arbeitsprobe' : 'Work sample'}
+      </h2>
+      <div>
+        <h3>{t(energy.title, lang)}</h3>
+        <p class="muted">{t(energy.oneLiner, lang)}</p>
+        <div class="chart">
+          <EnergyChart lang={lang} />
+        </div>
+        <a class="arrow-link" href={href(`/projects/${energy.slug}`, lang)}>{t(ui.readCase, lang)}</a>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .part {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 40px;
+    padding: 64px 0;
+    border-top: 1px solid var(--line);
+  }
+  .part h2 {
+    font-size: 1.7rem;
+  }
+  .part h2 .num {
+    display: block;
+    margin-bottom: 10px;
+  }
+  .question {
+    display: block;
+    margin-top: 14px;
+    font-size: 1.05rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+  h3 {
+    font-size: 1.6rem;
+    margin-bottom: 10px;
+  }
+  .chart {
+    margin: 24px 0;
+  }
+  @media (max-width: 860px) {
+    .part {
+      grid-template-columns: 1fr;
+      gap: 24px;
+      padding: 48px 0;
+    }
+  }
+</style>

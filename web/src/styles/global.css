@@ -18,6 +18,12 @@
   --orange-light: #f08a5d;
   --orange-wash: #fdeee8;
 
+  /* Fäden */
+  --t-science: #1b365d;
+  --t-economy: #2e7d6b;
+  --t-policy: #d94e1f;
+  --t-service: #9c8a6a;
+
   --serif: 'Newsreader Variable', Georgia, serif;
   --sans: 'Inter Variable', system-ui, sans-serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
@@ -225,3 +231,9 @@ a:hover { color: var(--orange-text); text-decoration-color: var(--orange); }
   *, *::before, *::after { transition: none !important; animation: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Fadenfarbe als --c, für Story, Teppich und Karten */
+.t-science { --c: var(--t-science); }
+.t-economy { --c: var(--t-economy); }
+.t-policy { --c: var(--t-policy); }
+.t-service { --c: var(--t-service); }

@@ -3,7 +3,8 @@ import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import Portrait from '../components/Portrait.astro';
 import EnergyChart from '../components/EnergyChart.astro';
-import { site, hero, facts, projects, domains, now } from '../data/site';
+import Weave from '../components/Weave.astro';
+import { site, hero, facts, projects, threads, now } from '../data/site';
 import { t, href, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -15,6 +16,8 @@ const de = lang === 'de';
 const energy = projects.find((p) => p.slug === 'energy-poverty')!;
 const showcase = projects.filter((p) => p.featured && p.slug !== 'energy-poverty');
 const others = projects.filter((p) => !p.featured);
+const main = threads.filter((th) => th.key !== 'service');
+const service = threads.find((th) => th.key === 'service')!;
 ---
 
 <Base lang={lang}>
@@ -53,12 +56,58 @@ const others = projects.filter((p) => !p.featured);
     </div>
   </section>
 
+  <!-- Teppich: die Fäden -->
+  <section class="section loom">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="kicker">{de ? 'Der rote Faden' : 'The common thread'}</span>
+          <h2>{de ? 'Drei Fäden, ein Muster' : 'Three threads, one pattern'}</h2>
+        </div>
+      </div>
+      <p class="loom-intro">
+        {
+          de
+            ? 'Wissenschaft, Wirtschaft und Politik haben bei mir unterschiedlich früh angefangen und aus unterschiedlichen Gründen. Darunter läuft ein vierter Faden, älter als die Politik und unabhängig von ihr: Engagement. Wo die Fäden sich kreuzen, entstehen die Arbeiten, die mir am wichtigsten sind.'
+            : 'Science, economics and policy started at different times in my life, for different reasons. Beneath them runs a fourth thread, older than politics and independent of it: service. Where the threads cross is where my most important work happens.'
+        }
+      </p>
+      <Weave lang={lang} />
+
+      <div class="grid-3 threads">
+        {
+          main.map((th) => (
+            <a class={`thread-card reveal t-${th.key}`} href={href(th.href, lang)}>
+              <span class="swatch" aria-hidden="true" />
+              <h3>{t(th.title, lang)}</h3>
+              <p class="question">{t(th.question, lang)}</p>
+              <ol class="path">
+                {th.chapters.map((c) => (
+                  <li>
+                    <span class="meta">{t(c.when, lang)}</span> {t(c.short, lang)}
+                  </li>
+                ))}
+              </ol>
+              <span class="arrow-link">{de ? 'Den Faden lesen' : 'Follow the thread'}</span>
+            </a>
+          ))
+        }
+      </div>
+      <a class={`service-row reveal t-${service.key}`} href={href(service.href, lang)}>
+        <span class="swatch" aria-hidden="true" />
+        <span class="s-title">{t(service.title, lang)}</span>
+        <span class="muted">{service.chapters.map((c) => t(c.short, lang)).join(' → ')}</span>
+        <span class="arrow-link">{de ? 'Lesen' : 'Read'}</span>
+      </a>
+    </div>
+  </section>
+
   <!-- Featured: Energiearmut -->
   <section class="dark featured">
     <div class="wrap">
       <div class="section-head">
         <div>
-          <span class="kicker">{de ? 'Ausgewählte Arbeit · Daten & Politik' : 'Selected work · Data & policy'}</span>
+          <span class="kicker">{de ? 'Wo alle Fäden sich kreuzen' : 'Where all threads cross'}</span>
           <h2>{t(energy.title, lang)}</h2>
         </div>
         <a class="arrow-link" href={href(`/projects/${energy.slug}`, lang)}>{t(ui.readCase, lang)}</a>
@@ -148,35 +197,6 @@ const others = projects.filter((p) => !p.featured);
           ))
         }
       </ul>
-    </div>
-  </section>
-
-  <!-- Felder -->
-  <section class="section fields">
-    <div class="wrap">
-      <div class="section-head">
-        <div>
-          <span class="kicker">{de ? 'Drei Felder' : 'Three fields'}</span>
-          <h2>{de ? 'Woran ich arbeite' : 'What I work on'}</h2>
-        </div>
-      </div>
-      <div class="grid-3">
-        {
-          domains.map((d) => (
-            <div class="domain reveal">
-              <span class="num">{d.n} /</span>
-              <h3>{t(d.title, lang)}</h3>
-              <p class="muted">{t(d.text, lang)}</p>
-              <ul>
-                {d.points.map((pt) => (
-                  <li>{t(pt, lang)}</li>
-                ))}
-              </ul>
-              <a class="arrow-link" href={href(d.href, lang)}>{t(ui.more, lang)}</a>
-            </div>
-          ))
-        }
-      </div>
     </div>
   </section>
 
@@ -402,31 +422,76 @@ const others = projects.filter((p) => !p.featured);
     color: var(--orange-text);
   }
 
-  /* Felder */
-  .fields {
+  /* Teppich */
+  .loom {
     background: var(--paper);
+    --bg: var(--paper);
   }
-  .domain {
+  .loom-intro {
+    max-width: var(--read);
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    line-height: 1.5;
+    margin-bottom: 40px;
+  }
+  .threads {
+    margin-top: 48px;
+  }
+  .thread-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
+    text-decoration: none;
   }
-  .domain h3 {
+  .swatch {
+    display: block;
+    width: 44px;
+    height: 3px;
+    background: var(--c);
+  }
+  .thread-card h3 {
     font-size: 1.6rem;
   }
-  .domain p {
+  .question {
     margin: 0;
+    font-family: var(--serif);
+    font-style: italic;
+    color: var(--muted);
   }
-  .domain ul {
+  .path {
     list-style: none;
     padding: 0;
     margin: 8px 0 16px;
     font-size: 0.92rem;
     flex: 1;
   }
-  .domain li {
-    padding: 8px 0;
+  .path li {
+    padding: 7px 0;
     border-top: 1px solid var(--line);
+  }
+  .path .meta {
+    display: inline-block;
+    min-width: 108px;
+  }
+  .thread-card:hover h3 {
+    color: var(--orange-text);
+  }
+  .service-row {
+    display: grid;
+    grid-template-columns: 44px 160px 1fr auto;
+    gap: 24px;
+    align-items: center;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    text-decoration: none;
+  }
+  .service-row .s-title {
+    font-family: var(--serif);
+    font-size: 1.25rem;
+  }
+  .service-row:hover .s-title {
+    color: var(--orange-text);
   }
 
   /* Aktuell */
@@ -491,7 +556,8 @@ const others = projects.filter((p) => !p.featured);
     .facts div:nth-child(n + 3) {
       border-top: 1px solid var(--line);
     }
-    .others a {
+    .others a,
+    .service-row {
       grid-template-columns: 1fr;
       gap: 4px;
     }

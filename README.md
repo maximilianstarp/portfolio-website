@@ -19,7 +19,7 @@ web/
 ├── src/i18n.ts          language helpers and UI strings
 ├── src/views/           page templates, shared by both languages
 ├── src/pages/           routes: German at /, English at /en
-├── src/components/      chart, diagram, timeline, portrait
+├── src/components/      chart, diagram, timeline, story, weave, portrait
 ├── Dockerfile           multi-stage build → nginx
 └── nginx.conf           headers, clean URLs, 404
 deploy/                  branch sync, server update (cron), reverse-proxy template, uninstall

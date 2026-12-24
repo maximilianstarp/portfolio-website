@@ -1,8 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
-import Timeline from '../components/Timeline.astro';
-import { policy, policyTopics, projects } from '../data/site';
+import Story from '../components/Story.astro';
+import { thread, policyTopics, projects } from '../data/site';
 import { t, href, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -11,27 +11,42 @@ interface Props {
 const { lang } = Astro.props;
 const de = lang === 'de';
 const related = projects.filter((p) => p.strands.includes('policy'));
+const service = thread('service');
+const policyThread = thread('policy');
 ---
 
-<Base lang={lang} title={t(ui.nav.policy, lang)} description={de ? 'Politische Arbeit: Bundestag, Landtag, Junge Union Bonn, Talentschmiede.NRW.' : 'Political work: Bundestag, state parliament, Junge Union Bonn, Talentschmiede.NRW.'}>
-  <PageHead kicker={de ? 'Politik & Public Affairs' : 'Policy & public affairs'} title={de ? 'Politik mit Zahlen' : 'Policy with numbers'}>
+<Base lang={lang} title={t(ui.nav.policy, lang)} description={de ? 'Engagement und politische Arbeit: Messdiener, Technik-Team, Junge Union Bonn, Bundestag, Landtag.' : 'Service and political work: altar server, stage crew, Junge Union Bonn, Bundestag, state parliament.'}>
+  <PageHead kicker={de ? 'Engagement & Politik' : 'Service & policy'} title={de ? 'Politik mit Zahlen' : 'Policy with numbers'}>
     <p>
       {
         de
-          ? 'Mich interessiert, wie wissenschaftliches und technisches Wissen in politische Entscheidungen kommt, und wie Daten öffentliche Debatten genauer machen. Im Bundestag habe ich Briefings geschrieben und Werkzeuge zur Medienauswertung gebaut; in der Jungen Union arbeite ich an Anträgen.'
-          : 'I am interested in how scientific and technical knowledge reaches political decisions, and how data can make public debate more precise. In the Bundestag I wrote briefings and built tools for media analysis; in the Junge Union I work on motions.'
+          ? 'Zwei Fäden, die ich bewusst auseinanderhalte. Engagement war lange vor der Politik da und hängt an keiner Partei. Die politische Arbeit begann mit dem Studium in Bonn; mich interessiert dort, wie wissenschaftliches und technisches Wissen in Entscheidungen kommt und wie Daten Debatten genauer machen.'
+          : 'Two threads that I deliberately keep apart. Service came long before politics and belongs to no party. Political work began with university in Bonn; what interests me there is how scientific and technical knowledge reaches decisions, and how data makes debate more precise.'
       }
     </p>
   </PageHead>
 
   <div class="wrap">
-    <section class="part">
-      <h2><span class="num">01 /</span>{de ? 'Stationen' : 'Positions'}</h2>
-      <Timeline entries={policy} lang={lang} />
+    <section class="part" id="engagement">
+      <h2>
+        <span class="num">01 /</span>
+        {t(service.title, lang)}
+        <span class="question">{t(service.question, lang)}</span>
+      </h2>
+      <Story thread={service} lang={lang} />
     </section>
 
     <section class="part">
-      <h2><span class="num">02 /</span>{de ? 'Themen' : 'Topics'}</h2>
+      <h2>
+        <span class="num">02 /</span>
+        {de ? 'Politische Arbeit' : 'Political work'}
+        <span class="question">{t(policyThread.question, lang)}</span>
+      </h2>
+      <Story thread={policyThread} lang={lang} />
+    </section>
+
+    <section class="part">
+      <h2><span class="num">03 /</span>{de ? 'Themen' : 'Topics'}</h2>
       <div class="topics">
         {
           policyTopics.map((tp) => (
@@ -45,7 +60,7 @@ const related = projects.filter((p) => p.strands.includes('policy'));
     </section>
 
     <section class="part">
-      <h2><span class="num">03 /</span>{de ? 'Arbeitsproben' : 'Work samples'}</h2>
+      <h2><span class="num">04 /</span>{de ? 'Arbeitsproben' : 'Work samples'}</h2>
       <ul class="samples">
         {
           related.map((p) => (
@@ -76,6 +91,16 @@ const related = projects.filter((p) => p.strands.includes('policy'));
   .part h2 .num {
     display: block;
     margin-bottom: 10px;
+  }
+  .question {
+    display: block;
+    margin-top: 14px;
+    font-size: 1.05rem;
+    font-style: italic;
+    color: var(--muted);
+  }
+  #engagement {
+    scroll-margin-top: 80px;
   }
   .topics {
     display: grid;

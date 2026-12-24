@@ -24,6 +24,7 @@ export const ui = {
   nav: {
     projects: { de: 'Projekte', en: 'Projects' },
     academics: { de: 'Wissenschaft', en: 'Academics' },
+    economics: { de: 'Wirtschaft', en: 'Economics' },
     policy: { de: 'Politik', en: 'Policy' },
     ventures: { de: 'Gründung', en: 'Ventures' },
     books: { de: 'Bücher', en: 'Books' },
